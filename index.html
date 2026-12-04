@@ -10,7 +10,7 @@
   --accent: #b85f08; --accent-ink: #ffffff; --ok: #1b7f45; --warn: #9a6000; --bad: #bd3426;
   --cv-void: #cfd6dc; --cv-f1: #f6f8f9; --cv-f2: #e9edf0; --cv-grid: rgba(20,30,40,.09);
   --t-hard: #56626c; --t-rein: #7d92a8; --t-soft: #e39a2c; --t-bar: #9c7235; --t-crate: #6a5036; --t-win: #2aa6d6;
-  --sp-a: #1f78d1; --sp-b: #d2442e; --sp-f: #7a52c9; --t-stair: #3d9b72;
+  --sp-a: #1f78d1; --sp-b: #d2442e; --sp-f: #7a52c9; --t-stair: #3d9b72; --site1: #d98e00; --site2: #0e9fb5;
   --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-body: 'Inter', system-ui, sans-serif; --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -18,13 +18,13 @@
   --accent: #f0a23b; --accent-ink: #181004; --ok: #5fd68a; --warn: #f0b84b; --bad: #ff7a6a;
   --cv-void: #080b0f; --cv-f1: #1a232c; --cv-f2: #161e26; --cv-grid: rgba(255,255,255,.07);
   --t-hard: #c9d3dc; --t-rein: #6f8196; --t-soft: #f0a23b; --t-bar: #a4783a; --t-crate: #5b4630; --t-win: #55c7f2;
-  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; color-scheme: dark; } }
+  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; --site1: #ffb300; --site2: #2fd0e8; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0b1015; --panel: #121920; --panel2: #1a242d; --line: #2a3844; --fg: #e3e9ee; --muted: #8997a4;
   --accent: #f0a23b; --accent-ink: #181004; --ok: #5fd68a; --warn: #f0b84b; --bad: #ff7a6a;
   --cv-void: #080b0f; --cv-f1: #1a232c; --cv-f2: #161e26; --cv-grid: rgba(255,255,255,.07);
   --t-hard: #c9d3dc; --t-rein: #6f8196; --t-soft: #f0a23b; --t-bar: #a4783a; --t-crate: #5b4630; --t-win: #55c7f2;
-  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; color-scheme: dark; }
+  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; --site1: #ffb300; --site2: #2fd0e8; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--f-body); padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -80,6 +80,19 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
 .sv-ground { stroke: var(--muted); stroke-width: 1.5; } .sv-slab { fill: var(--t-hard); } .sv-dim { stroke: var(--line); } .sv-person { fill: var(--accent); } .sv-t { font: 11px var(--f-mono); fill: var(--muted); }
 @media (max-width: 1100px) { .app { grid-template-columns: 200px minmax(0, 1fr); } .side { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; } .side .panel + .panel { margin-top: 0; } }
 @media (max-width: 720px) { .app { grid-template-columns: minmax(0, 1fr); } .app > section { order: -1; } .pal { grid-template-columns: 1fr 1fr; } .pal small, .pal kbd { display: none; } .pal button { grid-template-columns: 22px 1fr; } .tools { grid-template-columns: repeat(7, 1fr); } .cwrap { height: 56vh; } #name { width: 150px; } }
+#walk[hidden], #wk-msg[hidden] { display: none; }
+#walk { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
+.wk-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.wk-bar strong { font: 700 20px var(--f-display); letter-spacing: .1em; text-transform: uppercase; }
+#wk-view { position: relative; flex: 1; min-height: 0; background: #0c1116; overflow: hidden; }
+#wk-view canvas:not(#wk-mini) { width: 100% !important; height: 100% !important; touch-action: none; }
+#wk-dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); z-index: 3; pointer-events: none; }
+#wk-mini { position: absolute; right: 10px; bottom: 10px; z-index: 3; border: 1px solid var(--line); border-radius: 3px; width: 156px; height: 104px; pointer-events: none; }
+#wk-msg { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 4; max-width: min(520px, 86vw); text-align: center; background: var(--panel); border: 1px solid var(--line); padding: 14px 18px; border-radius: 4px; }
+#wk-hint { position: absolute; left: 12px; bottom: 10px; z-index: 3; max-width: calc(100% - 200px); font: 12px var(--f-mono); color: #e3e9ee; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#wk-touch { position: absolute; inset: 0; z-index: 2; touch-action: none; }
+#wk-jump { position: absolute; right: 14px; bottom: 124px; z-index: 5; padding: 14px 18px; }
+@media (pointer: fine) { #wk-touch, #wk-jump { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -87,9 +100,13 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
   <h1>BP Map Painter</h1>
   <div class="grp"><label class="lab" for="name">Name</label><input type="text" id="name" maxlength="40" value="Crossfire sample"></div>
   <div class="grp"><span class="lab">Size</span><input type="number" id="mw" min="8" max="64" aria-label="Width in cells"><span class="lab">x</span><input type="number" id="mh" min="8" max="48" aria-label="Height in cells"><button class="btn" id="resize">Resize</button><span class="lab" id="area"></span></div>
-  <div class="grp"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="sample">Sample</button><button class="btn" id="clear">Clear</button></div>
+  <div class="grp"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="sample">Sample</button><button class="btn" id="map3v3">3v3 map</button><button class="btn pri" id="walk-btn">Walk</button><button class="btn" id="clear">Clear</button></div>
 </header>
 
+<div id="walk" hidden>
+  <div class="wk-bar"><strong>Walk mode</strong><label class="lab">Start at <select id="wk-start"></select></label><button class="btn" id="wk-restart">Restart</button><button class="btn" id="wk-fly">Fly: off</button><span class="lab" id="wk-info"></span><button class="btn pri" id="wk-exit">Exit</button></div>
+  <div id="wk-view"><div id="wk-dot"></div><canvas id="wk-mini" width="156" height="104"></canvas><div id="wk-msg"></div><div id="wk-hint"></div><div id="wk-touch"></div><button class="btn" id="wk-jump">Jump</button></div>
+</div>
 <main class="app">
   <aside class="panel">
     <h2>Tools</h2>
@@ -116,6 +133,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
       <div class="opt"><label for="th">Floor thickness (m)</label><input type="number" id="th" min="0.2" max="1.2" step="0.05"></div>
       <svg id="svg" class="sv" role="img" aria-label="Side view of the floors"></svg>
       <p class="note" id="headroom"></p>
+      <p class="note">The game currently plays every map at 3.2 m levels with 0.4 m floor slabs, whatever is set here.</p>
       <p class="note">Floors are solid slabs, not flat planes. The slab sits under each level above the ground. Use [ and ] to change level.</p>
     </div>
     <div class="panel">
@@ -155,17 +173,19 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     { id: 4, ch: 'B', name: 'Spawn B', desc: 'Team B start', sw: 'var(--sp-b)', on: 'floor', txt: 'B' },
     { id: 5, ch: 'F', name: 'Free-for-all spawn', desc: 'Deathmatch start', sw: 'var(--sp-f)', on: 'floor', txt: 'F' },
     { id: 6, ch: 't', name: 'Stairs up', desc: 'Leads to the level above', sw: 'var(--t-stair)', on: 'floor', txt: 'S' },
-    { id: 7, ch: 'T', name: 'Stair landing', desc: 'Top of a stair, set automatically', sw: 'var(--t-stair)', on: 'floor', txt: 'L' }
+    { id: 7, ch: 'T', name: 'Stair landing', desc: 'Top of a stair, set automatically', sw: 'var(--t-stair)', on: 'floor', txt: 'L' },
+    { id: 8, ch: '1', name: 'Bomb site 1', desc: 'Plant zone: paint a 2 x 2 area or bigger', sw: 'var(--site1)', on: 'floor', txt: '1' },
+    { id: 9, ch: '2', name: 'Bomb site 2', desc: 'Second plant zone', sw: 'var(--site2)', on: 'floor', txt: '2' }
   ];
   const PAL = [
     ...TL.slice(1).map(t => ({ kind: 't', id: t.id, name: t.name, desc: t.desc, sw: t.sw, txt: '' })),
     { kind: 't', id: 0, name: 'Void', desc: 'Outside the map', sw: 'var(--cv-void)', txt: '' },
     ...EN.slice(1).filter(e => e.id !== 7).map(e => ({ kind: 'e', id: e.id, name: e.name, desc: e.desc, sw: e.sw, txt: e.txt || 'W' })),
-    { kind: 'e', id: 0, name: 'Clear marker', desc: 'Remove window, hatch, stairs or spawn', sw: 'var(--panel)', txt: 'x' }
+    { kind: 'e', id: 0, name: 'Clear marker', desc: 'Remove window, hatch, stairs, site or spawn', sw: 'var(--panel)', txt: 'x' }
   ];
   const isWall = t => t === 2 || t === 3 || t === 4;
   const entOK = (e, t, l) => e === 0 || (e === 1 ? isWall(t) : e === 2 ? (t === 1 && l >= 1) : t === 1);
-  const S = { w: 26, h: 14, L: [], lh: 3, th: 0.4 };
+  const S = { w: 26, h: 14, L: [], lh: 3.2, th: 0.4 };
   let lv = 0; const MAXL = 4;
   Object.defineProperty(S, 't', { get: () => S.L[lv].t, set: v => { S.L[lv].t = v; } });
   Object.defineProperty(S, 'e', { get: () => S.L[lv].e, set: v => { S.L[lv].e = v; } });
@@ -175,7 +195,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
 
   /* ---------- sample map: a point-symmetric 26 x 14 arena with a gallery on level 1 ---------- */
   function sample() {
-    blank(26, 14, 1); S.L.push(mkLevel(26, 14, 0)); S.lh = 3; S.th = 0.4;
+    blank(26, 14, 1); S.L.push(mkLevel(26, 14, 0)); S.lh = 3.2; S.th = 0.4;
     const put = (l, x, y, t, e) => { for (const [X, Y, f] of [[x, y, 0], [S.w - 1 - x, S.h - 1 - y, 1]]) { const i = idx(X, Y); S.L[l].t[i] = t; S.L[l].e[i] = e === 3 && f ? 4 : e === 4 && f ? 3 : e || 0; } };
     for (let x = 0; x < S.w; x++) put(0, x, 0, 2, 0);
     for (let y = 0; y < S.h; y++) put(0, 0, y, 2, 0);
@@ -191,6 +211,60 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     put(1, 12, 6, 6, 0); put(1, 12, 5, 1, 2);
     for (const x of [9, 10]) { put(0, x, 10, 1, 6); put(1, x, 10, 1, 7); }
   }
+
+  const MAP3V3 = `BPMAP 2
+name: 3v3 Map
+size: 26x14
+cell: 2m
+levels: 3
+level_height: 3.2
+floor_thickness: 0.4
+legend: _ void, . floor, # hard, R reinforced, s soft, b barricade, c crate, w window, h hatch (down), t stairs up, T stair landing, A B team spawns, F free-for-all spawn, 1 2 bomb sites
+--- level 0
+##########################
+#...c......tt..#......#..#
+#..............w......w..#
+#.A.c..........w......#..#
+##w##bb###.....#...#.....#
+#...#...111....R...#.....#
+#.A.#.cc111....##w##bb####
+#...#....##....#...s...B.#
+#...b.....#........s.....#
+#.A.b.....#..............#
+#..c##w#..#..###..s..B.B.#
+#.........#....st.s......#
+#.........#....st.s......#
+##########################
+--- level 1
+##########################
+#t.#.....#.TT............#
+#t.w.....w.......222.....#
+#..#.....#.c..###222#....#
+#..##b##b#....#..222#.R..#
+#...........h.w..ss.#....#
+#...........c.#.....#....#
+#bb####...#..c###bb###bb##
+#.....R...#bbb#..........#
+#..c..R...#...w..........#
+#...c.##w##t..#w#.c.###..#
+#..c......#t....T...w....#
+#.........#.....T...#....#
+##########################
+--- level 2
+################__________
+#T.#......#...h#__________
+#T.#..s...#....#__________
+#..#......#.#ww#__________
+#..#####..#....#__________
+#..b...........#__________
+#..b...........#__________
+#..##..s..#w#..#__________
+#w###..s..w.#..#__________
+#...#c.s..#.#..#__________
+#..hb..s..bTs..#__________
+#...b..s..bTs.h#__________
+#...#.....#.s..#__________
+################__________`;
 
 /* ---------- history ---------- */
   const hist = { u: [], r: [] };
@@ -223,7 +297,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
   function putCell(X, Y, item, flip) {
     const i = idx(X, Y);
     if (item.kind === 't') { S.t[i] = item.id; if (!entOK(S.e[i], item.id, lv)) setEnt(lv, i, 0); return; }
-    let id = item.id; if (flip && (id === 3 || id === 4)) id = id === 3 ? 4 : 3;
+    let id = item.id; if (flip && (id === 3 || id === 4)) id = id === 3 ? 4 : 3; if (flip && (id === 8 || id === 9)) id = id === 8 ? 9 : 8;
     if (id === 6) {
       if (lv + 1 >= S.L.length) { blocked = true; why = 'Add a level above before placing stairs.'; return; }
       if (S.t[i] !== 1) { blocked = true; why = 'Stairs go on floor.'; return; }
@@ -248,7 +322,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
   const V = { ox: 0, oy: 0, z: 28 };
   let dpr = 1, hover = null, drag = null, ghost = null, flash = null, issueCells = new Set(), spaceDown = false, colors = {}, drawQ = false;
   const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  function readColors() { ['cv-void', 'cv-f1', 'cv-f2', 'cv-grid', 't-hard', 't-rein', 't-soft', 't-bar', 't-crate', 't-win', 't-stair', 'sp-a', 'sp-b', 'sp-f', 'accent', 'bad', 'fg', 'panel'].forEach(n => colors[n] = cssv('--' + n)); }
+  function readColors() { ['cv-void', 'cv-f1', 'cv-f2', 'cv-grid', 't-hard', 't-rein', 't-soft', 't-bar', 't-crate', 't-win', 't-stair', 'site1', 'site2', 'sp-a', 'sp-b', 'sp-f', 'accent', 'bad', 'fg', 'panel'].forEach(n => colors[n] = cssv('--' + n)); }
   function resizeCv() { const r = $('cwrap').getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr)); req(); }
   function fit() { const r = $('cwrap').getBoundingClientRect(), z = Math.max(6, Math.min(48, Math.floor(Math.min((r.width - 24) / S.w, (r.height - 24) / S.h)))); V.z = z; V.ox = Math.round((r.width - S.w * z) / 2); V.oy = Math.round((r.height - S.h * z) / 2); req(); }
   const req = () => { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; draw(); }); } };
@@ -270,6 +344,12 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
       ctx.strokeStyle = colors['t-stair']; ctx.fillStyle = colors['t-stair']; ctx.lineWidth = Math.max(1, s * .06);
       if (e === 6) { for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(px + s * .12, py + s * (.1 + k * .17)); ctx.lineTo(px + s * .88, py + s * (.1 + k * .17)); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(px + s / 2, py + s * .08); ctx.lineTo(px + s * .78, py + s * .38); ctx.lineTo(px + s * .22, py + s * .38); ctx.closePath(); ctx.fill(); }
       else { ctx.setLineDash([3, 2]); ctx.strokeRect(px + s * .12, py + s * .12, s * .76, s * .76); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(px + s / 2, py + s * .72); ctx.lineTo(px + s * .78, py + s * .42); ctx.lineTo(px + s * .22, py + s * .42); ctx.closePath(); ctx.fill(); }
+    }
+    if (e === 8 || e === 9) {
+      const col = colors[e === 8 ? 'site1' : 'site2']; ctx.save(); ctx.beginPath(); ctx.rect(px, py, s, s); ctx.clip();
+      ctx.globalAlpha = .34; ctx.fillStyle = col; ctx.fillRect(px, py, s, s); ctx.globalAlpha = .85; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * .07); ctx.beginPath();
+      for (let k = -s; k < s * 2; k += Math.max(5, s * .3)) { ctx.moveTo(px + k, py + s); ctx.lineTo(px + k + s, py); } ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+      if (s >= 14) { ctx.fillStyle = col; ctx.font = '700 ' + Math.round(s * .62) + 'px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e === 8 ? '1' : '2', px + s / 2, py + s / 2 + 1); }
     }
     if (e >= 3 && e <= 5) {
       const col = e === 3 ? colors['sp-a'] : e === 4 ? colors['sp-b'] : colors['sp-f']; ctx.fillStyle = col; ctx.beginPath();
@@ -375,9 +455,25 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     }
     return dist;
   }
+  /* walking distance in cells (stairs and hatches count as 4 cells) from a set of start cells; breakable = also through windows, barricades and soft/reinforced walls */
+  function steps(starts, breakable) {
+    const W = S.w, H = S.h, N = W * H, nL = S.L.length, d = new Int32Array(N * nL).fill(-1), B = [[]];
+    const open = (l, i) => { const L = S.L[l], t = L.t[i]; if (L.e[i] === 1) return breakable; if (t === 1) return true; if (t === 5 || t === 4 || t === 3) return breakable; return false; };
+    const push = (g, v) => { if (d[g] >= 0 && d[g] <= v) return; d[g] = v; while (B.length <= v) B.push([]); B[v].push(g); };
+    starts.forEach(g => push(g, 0));
+    for (let v = 0; v < B.length; v++) for (let q = 0; q < B[v].length; q++) {
+      const g = B[v][q]; if (d[g] !== v) continue; const l = (g / N) | 0, i = g % N, x = i % W, y = (i / W) | 0, e = S.L[l].e[i];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(X, Y)) continue; const j = Y * W + X; if (open(l, j)) push(l * N + j, v + 1); }
+      if (e === 6 && l + 1 < nL && S.L[l + 1].e[i] === 7) push((l + 1) * N + i, v + 4);
+      if (e === 7 && l > 0 && S.L[l - 1].e[i] === 6) push((l - 1) * N + i, v + 4);
+      if (e === 2 && l > 0 && fl(l - 1, i)) push((l - 1) * N + i, v + 4);
+      if (l + 1 < nL && S.L[l + 1].e[i] === 2) push((l + 1) * N + i, v + 4);
+    }
+    return d;
+  }
   function los(l, a, b) { for (const [x, y] of lineCells([a % S.w, (a / S.w) | 0], [b % S.w, (b / S.w) | 0])) { const i = idx(x, y); if (i === a || i === b) continue; if (S.L[l].e[i] === 1) continue; if (S.L[l].t[i] !== 1) return false; } return true; }
   function analyze() {
-    const W = S.w, H = S.h, N = W * H, nL = S.L.length, issues = [], sp = { 3: [], 4: [], 5: [] }, wins = [], hatches = []; let floorN = 0, softN = 0, barN = 0;
+    const W = S.w, H = S.h, N = W * H, nL = S.L.length, issues = [], sp = { 3: [], 4: [], 5: [], 8: [], 9: [] }, wins = [], hatches = []; let floorN = 0, softN = 0, barN = 0;
     for (let l = 0; l < nL; l++) { const L = S.L[l]; for (let i = 0; i < N; i++) { const e = L.e[i], g = l * N + i; if (sp[e]) sp[e].push(g); if (e === 1) wins.push(g); if (e === 2) hatches.push(g); if (L.t[i] === 1 || L.t[i] === 5) floorN++; if (L.t[i] === 4) softN++; if (L.t[i] === 5) barN++; } }
     const add = (lvl, title, text, cells) => issues.push({ lvl, title, text, cells: cells || [] });
     const lvName = g => 'L' + ((g / N) | 0);
@@ -399,15 +495,30 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     const stairs = []; for (let l = 0; l < nL; l++) for (let i = 0; i < N; i++) if (S.L[l].e[i] === 6) stairs.push(l * N + i);
     const orphan = stairs.filter(g => { const l = (g / N) | 0, i = g % N; return l + 1 >= nL || S.L[l + 1].e[i] !== 7 || !fl(l, i); });
     if (orphan.length) add('e', 'Stairs without a landing', orphan.length + ' stair cell' + (orphan.length > 1 ? 's have' : ' has') + ' no landing on the level above. Repaint them.', orphan);
-    const needRun = Math.ceil(S.lh / 0.75 / 2), seenS = new Set();
+    const needRun = Math.ceil(S.lh / 0.85 / 2), seenS = new Set();
     for (const g of stairs) { if (seenS.has(g)) continue; const cl = [], st = [g]; seenS.add(g); while (st.length) { const c = st.pop(); cl.push(c); const l = (c / N) | 0, i = c % N, x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(X, Y)) continue; const j = l * N + idx(X, Y); if (S.L[l].e[idx(X, Y)] === 6 && !seenS.has(j)) { seenS.add(j); st.push(j); } } }
-      if (cl.length < needRun) add('w', 'Stairs too steep', 'A flight of ' + cl.length + ' cell' + (cl.length > 1 ? 's' : '') + ' climbs ' + S.lh.toFixed(1) + ' m. It needs at least ' + needRun + ' cells in a row to stay under a 0.75 slope.', cl); }
+      if (cl.length < needRun) add('w', 'Stairs too steep', 'A flight of ' + cl.length + ' cell' + (cl.length > 1 ? 's' : '') + ' climbs ' + S.lh.toFixed(1) + ' m. It needs at least ' + needRun + ' cells in a row to stay under a 0.85 slope.', cl); }
     const badH = hatches.filter(g => { const l = (g / N) | 0, i = g % N; return l === 0 || !fl(l - 1, i); });
     if (badH.length) add('w', 'Hatches that lead nowhere', badH.length + ' hatch' + (badH.length > 1 ? 'es have' : ' has') + ' no walkable floor on the level below (or sit on the ground level).', badH);
     // spawns
     const A = sp[3], B = sp[4], F = sp[5];
     if (!A.length || !B.length) add('w', 'Team spawns missing', 'Team A has ' + A.length + ' and Team B has ' + B.length + '. Duel needs 1 each, 3v3 needs 3 each.'); else if (A.length < 3 || B.length < 3) add('w', 'Not enough spawns for 3v3', 'Team A has ' + A.length + ' and Team B has ' + B.length + '. 3v3 needs 3 each.', [...A, ...B]);
     if (F.length < 6) add('w', 'Deathmatch needs 6 free-for-all spawns', 'This map has ' + F.length + '. Online deathmatch holds up to 6 players.', F);
+    // bomb sites
+    const comps = cells => { const set = new Set(cells), seen = new Set(), res = []; for (const g of cells) { if (seen.has(g)) continue; const comp = [], st = [g]; seen.add(g); while (st.length) { const c = st.pop(); comp.push(c); const l = (c / N) | 0, i = c % N, x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(X, Y)) continue; const j = l * N + Y * W + X; if (set.has(j) && !seen.has(j)) { seen.add(j); st.push(j); } } } res.push(comp); } return res; };
+    const SA = sp[8], SB = sp[9], zA = comps(SA), zB = comps(SB), siteStats = [];
+    if (!SA.length && !SB.length) add('w', 'No bomb sites', 'Plant/defuse needs bomb sites. Paint two zones with the Bomb site 1 and Bomb site 2 tools.');
+    else if (!SA.length || !SB.length) add('w', 'Only one bomb site', 'Plant/defuse works best with two sites, one painted with each tool.');
+    const small = [...zA, ...zB].filter(z => z.length < 4).flat(); if (small.length) add('w', 'Bomb site too small', 'A plant needs a zone of at least 4 cells (a 2 x 2 area).', small);
+    if (zA.length > 1 || zB.length > 1) add('w', 'A site is split in pieces', 'Each site should be one connected zone. Site 1 has ' + zA.length + ' piece(s) and site 2 has ' + zB.length + '.', [...(zA.length > 1 ? SA : []), ...(zB.length > 1 ? SB : [])]);
+    const touching = SA.filter(a => SB.some(b => ((a / N) | 0) === ((b / N) | 0) && Math.abs(a % W - b % W) + Math.abs((((a % N) / W) | 0) - (((b % N) / W) | 0)) <= 1)); if (touching.length) add('e', 'The two sites touch', 'Site 1 and site 2 cells are next to each other. Keep the zones apart.', touching);
+    if (A.length && B.length && (SA.length || SB.length)) {
+      const dA = steps(A, false), dB = steps(B, false), dAb = steps(A, true), dBb = steps(B, true), all = [...SA, ...SB];
+      const unreach = all.filter(g => dAb[g] < 0 || dBb[g] < 0); if (unreach.length) add('e', 'A bomb site cannot be reached', 'Some site cells cannot be reached from the Team A or Team B spawns, even with every breakable wall destroyed.', unreach);
+      [[SA, '1'], [SB, '2']].forEach(([cells, nm]) => { if (!cells.length) return; const near = (d, db) => Math.min(...cells.map(g => d[g] >= 0 ? d[g] : (db[g] >= 0 ? db[g] + 12 : 1e9)));
+        const a = near(dA, dAb), b = near(dB, dBb); if (a >= 1e9 || b >= 1e9) return; siteStats.push(['Site ' + nm + ' walk A / B', a + ' / ' + b + ' cells']);
+        if (Math.max(a, b) > 1.6 * Math.max(1, Math.min(a, b))) add('w', 'Site ' + nm + ' favours one team', 'The nearest spawn of one team is ' + (a < b ? a : b) + ' cells away and the other is ' + (a < b ? b : a) + '. Sides swap every round, so keep it within 1.6x.', cells); });
+    }
     // reachability across every level
     const origin = A[0] !== undefined ? A[0] : B[0] !== undefined ? B[0] : F[0];
     if (origin !== undefined) {
@@ -424,12 +535,12 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     if (seen.length) add('e', 'Spawns can see each other', 'Some Team A and Team B spawns on the same level have a clear line of sight. A player could be shot on spawn.', [...new Set(seen)]);
     if (close.length) add('w', 'Opposing spawns are close', 'Some spawns of different teams are under 10 cells (20 m) apart.', [...new Set(close)]);
     // symmetry per level
-    let same = 0, tot = 0; for (let l = 0; l < nL; l++) { const L = S.L[l]; for (let i = 0; i < N; i++) { const j = N - 1 - i; tot++; const e = L.e[i], ej = L.e[j], em = e === 3 ? 4 : e === 4 ? 3 : e; if (L.t[i] === L.t[j] && em === ej) same++; } }
+    let same = 0, tot = 0; for (let l = 0; l < nL; l++) { const L = S.L[l]; for (let i = 0; i < N; i++) { const j = N - 1 - i; tot++; const e = L.e[i], ej = L.e[j], em = e === 3 ? 4 : e === 4 ? 3 : e === 8 ? 9 : e === 9 ? 8 : e; if (L.t[i] === L.t[j] && em === ej) same++; } }
     if (!issues.some(x => x.lvl !== 'i')) add('i', 'No problems found', 'The map is sealed, connected, climbable and fair on spawn sight lines.');
     const hardErr = issues.some(x => x.lvl === 'e');
-    const ready = { 'Duel': !hardErr && A.length >= 1 && B.length >= 1, 'Deathmatch': !hardErr && F.length >= 6, '3v3': !hardErr && A.length >= 3 && B.length >= 3 };
+    const ready = { 'Duel': !hardErr && A.length >= 1 && B.length >= 1, 'Deathmatch': !hardErr && F.length >= 6, '3v3': !hardErr && A.length >= 3 && B.length >= 3, 'Plant/Defuse 3v3': !hardErr && A.length >= 3 && B.length >= 3 && zA.length >= 1 && zB.length >= 1 && ![...zA, ...zB].some(z => z.length < 4) };
     void lvName;
-    return { issues, ready, stats: [['Size', W + ' x ' + H + ' cells, ' + nL + ' level' + (nL > 1 ? 's' : '')], ['Area', (W * 2) + ' x ' + (H * 2) + ' m'], ['Height', (nL * S.lh).toFixed(1) + ' m (' + S.lh.toFixed(1) + ' m per level)'], ['Walkable', floorN + ' cells (' + floorN * 4 + ' m²)'], ['Soft walls / barricades', softN + ' / ' + barN], ['Windows / hatches / stairs', wins.length + ' / ' + hatches.length + ' / ' + stairs.length], ['Spawns A / B / F', A.length + ' / ' + B.length + ' / ' + F.length], ['Rotational symmetry', Math.round(same / tot * 100) + '%']] };
+    return { issues, ready, stats: [['Size', W + ' x ' + H + ' cells, ' + nL + ' level' + (nL > 1 ? 's' : '')], ['Area', (W * 2) + ' x ' + (H * 2) + ' m'], ['Height', (nL * S.lh).toFixed(1) + ' m (' + S.lh.toFixed(1) + ' m per level)'], ['Walkable', floorN + ' cells (' + floorN * 4 + ' m²)'], ['Soft walls / barricades', softN + ' / ' + barN], ['Windows / hatches / stairs', wins.length + ' / ' + hatches.length + ' / ' + stairs.length], ['Spawns A / B / F', A.length + ' / ' + B.length + ' / ' + F.length], ['Bomb sites 1 / 2', SA.length + ' / ' + SB.length + ' cells'], ...siteStats, ['Rotational symmetry', Math.round(same / tot * 100) + '%']] };
   }
   function renderChecks() {
     const r = analyze(), N = S.w * S.h; issueCells = new Set(); const bad = new Set(); r.issues.forEach(x => { if (x.lvl !== 'i') x.cells.forEach(c => { issueCells.add(c); bad.add((c / N) | 0); }); }); badLevels = bad;
@@ -476,7 +587,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
 
 /* ---------- map text ---------- */
   function toText() {
-    const head = ['BPMAP 2', 'name: ' + ($('name').value || 'Untitled'), 'size: ' + S.w + 'x' + S.h, 'cell: 2m', 'levels: ' + S.L.length, 'level_height: ' + S.lh, 'floor_thickness: ' + S.th, 'legend: _ void, . floor, # hard, R reinforced, s soft, b barricade, c crate, w window, h hatch (down), t stairs up, T stair landing, A B team spawns, F free-for-all spawn'];
+    const head = ['BPMAP 2', 'name: ' + ($('name').value || 'Untitled'), 'size: ' + S.w + 'x' + S.h, 'cell: 2m', 'levels: ' + S.L.length, 'level_height: ' + S.lh, 'floor_thickness: ' + S.th, 'legend: _ void, . floor, # hard, R reinforced, s soft, b barricade, c crate, w window, h hatch (down), t stairs up, T stair landing, A B team spawns, F free-for-all spawn, 1 2 bomb sites'];
     const out = [...head];
     S.L.forEach((L, l) => { out.push('--- level ' + l); for (let y = 0; y < S.h; y++) { let r = ''; for (let x = 0; x < S.w; x++) { const i = y * S.w + x, e = L.e[i]; r += e ? EN[e].ch : TL[L.t[i]].ch; } out.push(r); } });
     return out.join('\n');
@@ -510,6 +621,7 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
     S.w = w; S.h = h; changed(true);
   };
   $('clear').onclick = () => { pushUndo(); for (let i = 0; i < S.w * S.h; i++) { if (S.e[i] === 6 || S.e[i] === 7) setEnt(lv, i, 0); const x = i % S.w, y = (i / S.w) | 0; S.t[i] = lv === 0 ? ((x === 0 || y === 0 || x === S.w - 1 || y === S.h - 1) ? 2 : 1) : 0; S.e[i] = 0; } changed(true); };
+  $('map3v3').onclick = () => { if (!MAP3V3) return; try { const m = fromText(MAP3V3); pushUndo(); adopt(m); changed(true); } catch (e) { msg('Could not load the 3v3 map.'); } };
   $('sample').onclick = () => { pushUndo(); sample(); $('name').value = 'Crossfire sample'; changed(true); };
   $('undo').onclick = undo; $('redo').onclick = redo;
   ['mirror', 'brush', 'showgrid', 'onion'].forEach(id => $(id).addEventListener('change', req));
@@ -524,13 +636,253 @@ textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: ver
   new MutationObserver(() => { readColors(); req(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); req(); });
 
+  /* ---------- walk mode: first-person walkthrough of the map being edited ----------
+     The physics below is plain JS on the editor's own arrays (so it can be tested without a GPU). Three.js r128 is only used to draw. */
+  const WKC = { R: 0.3, EYE: 1.65, HEAD: 1.75, STEP: 0.55, G: 16, JUMP: 5.2, WALK: 4.2, RUN: 7.4, CRATE: 1.15 };
+  const WK = { on: false, p: null, three: null, starts: [], keys: {}, raf: 0, hand: null, joy: null, look: null, lockOK: true, t0: 0 };
+  const wkSolid = t => t === 2 || t === 3 || t === 4 || t === 5;
+  let wkRuns = [], wkRunAt = new Map();
+  /* A stairs strip is a ramp. The high end is the end with walkable ground just beyond it on the level above; if both ends have it (or neither) the larger x / z end is high. */
+  function wkBuildRuns() {
+    wkRuns = []; wkRunAt = new Map(); const W = S.w, N = W * S.h, nL = S.L.length, seen = new Set();
+    const open = (l, x, z) => l < nL && inb(x, z) && S.L[l].t[z * W + x] === 1 && S.L[l].e[z * W + x] !== 7 && S.L[l].e[z * W + x] !== 6 && S.L[l].e[z * W + x] !== 2;
+    for (let l = 0; l < nL - 1; l++) for (let i = 0; i < N; i++) {
+      if (S.L[l].e[i] !== 6 || seen.has(l * N + i)) continue;
+      const cells = [], st = [i]; seen.add(l * N + i);
+      while (st.length) { const c = st.pop(); cells.push(c); const x = c % W, z = (c / W) | 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Z = z + dz; if (!inb(X, Z)) continue; const j = Z * W + X; if (S.L[l].e[j] === 6 && !seen.has(l * N + j)) { seen.add(l * N + j); st.push(j); } } }
+      let x0 = 1e9, x1 = -1, z0 = 1e9, z1 = -1; cells.forEach(c => { const x = c % W, z = (c / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+      const beyond = (axis, side) => { const a0 = axis === 'x' ? z0 : x0, a1 = axis === 'x' ? z1 : x1; for (let a = a0; a <= a1; a++) { const x = axis === 'x' ? (side > 0 ? x1 + 1 : x0 - 1) : a, z = axis === 'x' ? a : (side > 0 ? z1 + 1 : z0 - 1); if (open(l + 1, x, z)) return true; } return false; };
+      let ax = (x1 - x0) > (z1 - z0) ? 'x' : (z1 - z0) > (x1 - x0) ? 'z' : null;
+      if (!ax) ax = (beyond('x', 1) || beyond('x', -1)) ? 'x' : (beyond('z', 1) || beyond('z', -1)) ? 'z' : 'x';
+      const okHi = beyond(ax, 1), okLo = beyond(ax, -1), sg = (okHi || !okLo) ? 1 : -1;
+      const run = { l, ax, sg, x0, x1, z0, z1, lo: ax === 'x' ? x0 : z0, hi: ax === 'x' ? x1 : z1, len: (ax === 'x' ? x1 - x0 : z1 - z0) + 1, cells };
+      wkRuns.push(run); cells.forEach(c => wkRunAt.set(l * N + c, run));
+    }
+  }
+  function wkRampH(run, x, z) { const pos = (run.ax === 'x' ? x : z) / 2, t = run.sg > 0 ? (pos - run.lo) / run.len : (run.hi + 1 - pos) / run.len; return run.l * S.lh + Math.max(0, Math.min(1, t)) * S.lh; }
+  const wkCell = (x, z) => { const cx = Math.floor(x / 2), cz = Math.floor(z / 2); return inb(cx, cz) ? cz * S.w + cx : -1; };
+  const wkLevelAt = y => Math.max(0, Math.min(S.L.length - 1, Math.floor((y + 0.3) / S.lh)));
+  function wkSurfaces(x, z) {
+    const i = wkCell(x, z), out = []; if (i < 0) return out; const N = S.w * S.h;
+    for (let l = 0; l < S.L.length; l++) {
+      const L = S.L[l], t = L.t[i], e = L.e[i];
+      if (e === 6) { const r = wkRunAt.get(l * N + i); if (r) out.push(wkRampH(r, x, z)); }
+      else if (t === 1 && e !== 2 && e !== 7) out.push(l * S.lh);
+      else if (t === 6) out.push(l * S.lh + WKC.CRATE);
+    }
+    return out;
+  }
+  function wkGround(x, z, y) { let best = null; for (const h of wkSurfaces(x, z)) if (h <= y + WKC.STEP && (best === null || h > best)) best = h; return best; }
+  const wkHasSlab = (m, i) => m >= 1 && S.L[m].t[i] !== 0 && S.L[m].e[i] !== 2 && S.L[m].e[i] !== 7;
+  function wkCeil(x, z, y) { const i = wkCell(x, z); if (i < 0) return 1e9; let c = 1e9; for (let m = 1; m < S.L.length; m++) if (wkHasSlab(m, i)) { const b = m * S.lh - S.th; if (b >= y + 0.4 && b < c) c = b; } return c; }
+  function wkBlocked(x, z, y) {
+    const r = WKC.R;
+    for (const [ox, oz] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, -r], [0, r], [-r, 0], [r, 0]]) {
+      const cx = Math.floor((x + ox) / 2), cz = Math.floor((z + oz) / 2); if (!inb(cx, cz)) return true; const i = cz * S.w + cx;
+      for (let m = 0; m < S.L.length; m++) {
+        const t = S.L[m].t[i], bot = m * S.lh;
+        if (wkSolid(t) && y + WKC.HEAD > bot && y + 0.02 < bot + S.lh) return true;
+        if (t === 6 && y + WKC.HEAD > bot && y + 0.02 < bot + WKC.CRATE - WKC.STEP) return true;
+        if (wkHasSlab(m, i) && y + WKC.HEAD > bot - S.th && y + WKC.STEP < bot) return true;   // a slab edge within step height can be climbed onto (the top of a ramp)
+      }
+    }
+    return false;
+  }
+  function wkTryMove(p, nx, nz) { if (wkBlocked(nx, nz, p.y)) return false; return wkGround(nx, nz, p.y) !== null; }
+  function wkStep(p, dt, inp) {
+    const sp = (inp.run ? WKC.RUN : WKC.WALK) * (p.fly ? 2 : 1);
+    const cp = Math.cos(p.pitch), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    if (p.fly) {
+      const dx = (fx * cp * inp.f + rx * inp.r) * sp * dt, dz = (fz * cp * inp.f + rz * inp.r) * sp * dt, dy = (Math.sin(p.pitch) * inp.f + (inp.jump ? 1 : 0) - (inp.down ? 1 : 0)) * sp * dt;
+      p.x = Math.max(0.2, Math.min(S.w * 2 - 0.2, p.x + dx)); p.z = Math.max(0.2, Math.min(S.h * 2 - 0.2, p.z + dz)); p.y = Math.max(-1, p.y + dy); p.vy = 0; p.air = false; return;
+    }
+    let mx = fx * inp.f + rx * inp.r, mz = fz * inp.f + rz * inp.r; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    const dx = mx * sp * dt, dz = mz * sp * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+    for (let k = 0; k < n; k++) { if (wkTryMove(p, p.x + dx / n, p.z)) p.x += dx / n; if (wkTryMove(p, p.x, p.z + dz / n)) p.z += dz / n; }
+    const g = wkGround(p.x, p.z, p.y);
+    if (!p.air) {
+      if (g === null || p.y - g > 0.45) p.air = true; else p.y = g;
+      if (!p.air && inp.jump) { p.vy = WKC.JUMP; p.air = true; }
+    }
+    if (p.air) {
+      const y0 = p.y; p.vy -= WKC.G * dt; p.y += p.vy * dt;
+      const c = wkCeil(p.x, p.z, y0); if (p.y + WKC.HEAD > c) { p.y = c - WKC.HEAD; if (p.vy > 0) p.vy = 0; }
+      const g2 = wkGround(p.x, p.z, y0); if (g2 !== null && p.y <= g2 && p.vy <= 0) { p.y = g2; p.vy = 0; p.air = false; }
+    }
+    if (p.y < -25) { p.x = p.sx; p.z = p.sz; p.y = p.sy; p.vy = 0; p.air = false; }
+  }
+  /* start positions offered in the overlay */
+  function wkStarts() {
+    const W = S.w, N = W * S.h, out = []; const first = e => { for (let l = 0; l < S.L.length; l++) for (let i = 0; i < N; i++) if (S.L[l].e[i] === e) return [l, i % W, (i / W) | 0]; return null; };
+    const cent = e => { const cs = []; for (let l = 0; l < S.L.length; l++) for (let i = 0; i < N; i++) if (S.L[l].e[i] === e) cs.push([l, i % W, (i / W) | 0]); if (!cs.length) return null; const mx = cs.reduce((a, c) => a + c[1], 0) / cs.length, mz = cs.reduce((a, c) => a + c[2], 0) / cs.length; return cs.sort((a, b) => Math.hypot(a[1] - mx, a[2] - mz) - Math.hypot(b[1] - mx, b[2] - mz))[0]; };
+    const add = (name, c) => { if (c) out.push({ name, l: c[0], x: c[1], z: c[2] }); };
+    if (hover && inb(hover[0], hover[1])) add('Cell under the cursor (level ' + lv + ')', [lv, hover[0], hover[1]]);
+    add('Team A spawn', first(3)); add('Team B spawn', first(4)); add('Bomb site 1', cent(8)); add('Bomb site 2', cent(9)); add('Free-for-all spawn', first(5));
+    if (!out.length) { for (let i = 0; i < N; i++) if (S.L[0].t[i] === 1) { add('First floor cell', [0, i % W, (i / W) | 0]); break; } }
+    return out;
+  }
+  function wkPlace(opt) {
+    const p = WK.p; p.x = opt.x * 2 + 1; p.z = opt.z * 2 + 1; p.y = opt.l * S.lh; p.vy = 0; p.air = false; p.sx = p.x; p.sz = p.z; p.sy = p.y; p.yaw = 0; p.pitch = 0; p.fly = false; $('wk-fly').textContent = 'Fly: off';
+    const g = wkGround(p.x, p.z, p.y + 1); if (g !== null) p.y = g;
+  }
+  function wkTexMaker(THREE) {
+    return (draw) => { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  }
+  function wkBuildScene(THREE) {
+    wkBuildRuns();
+    const W = S.w, H = S.h, N = W * H, nL = S.L.length, lh = S.lh, th = S.th, G = {}, tex = wkTexMaker(THREE);
+    const mk = key => G[key] || (G[key] = { p: [], n: [], u: [], i: [] });
+    function box(key, x0, y0, z0, x1, y1, z1, su, sv) {
+      const g = mk(key), F = [
+        [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]],
+        [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]],
+        [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]]];
+      for (const f of F) { const b = g.p.length / 3; for (let k = 0; k < 4; k++) { g.p.push(f[k][0], f[k][1], f[k][2]); g.n.push(f[4][0], f[4][1], f[4][2]); } const a = su || 1, c = sv || 1; g.u.push(0, 0, a, 0, a, c, 0, c); g.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    }
+    const WALLK = { 2: 'hard', 3: 'rein', 4: 'soft' };
+    for (let m = 0; m < nL; m++) {
+      const L = S.L[m], y0 = m * lh;
+      for (let z = 0; z < H; z++) {
+        let x = 0;
+        while (x < W) {   // merged slab runs under every cell that has a floor
+          const i = z * W + x, has = m === 0 ? L.t[i] !== 0 : wkHasSlab(m, i);
+          if (!has) { x++; continue; } let x1 = x; while (x1 + 1 < W && (m === 0 ? L.t[z * W + x1 + 1] !== 0 : wkHasSlab(m, z * W + x1 + 1))) x1++;
+          box('slab', x * 2, y0 - th, z * 2, (x1 + 1) * 2, y0 - 0.02, (z + 1) * 2); x = x1 + 1;
+        }
+        for (let cx = 0; cx < W; cx++) {
+          const i = z * W + cx, t = L.t[i], e = L.e[i], X0 = cx * 2, Z0 = z * 2, X1 = X0 + 2, Z1 = Z0 + 2;
+          if (t === 0) continue;
+          const slab = m === 0 ? true : wkHasSlab(m, i);
+          if (slab && (t === 1 || t === 5 || t === 6)) box('floor', X0, y0 - 0.02, Z0, X1, y0, Z1);
+          if (WALLK[t]) {
+            if (e === 1) {
+              const alongX = wkSolid(tIn(m, cx - 1, z)) && wkSolid(tIn(m, cx + 1, z));
+              box(WALLK[t], X0, y0, Z0, X1, y0 + 0.9, Z1); box(WALLK[t], X0, y0 + 2.1, Z0, X1, y0 + lh, Z1);
+              if (alongX) box('glass', X0, y0 + 0.9, Z0 + 0.96, X1, y0 + 2.1, Z0 + 1.04); else box('glass', X0 + 0.96, y0 + 0.9, Z0, X0 + 1.04, y0 + 2.1, Z1);
+            } else box(WALLK[t], X0, y0, Z0, X1, y0 + lh, Z1);
+          } else if (t === 5) box('bar', X0 + 0.15, y0, Z0 + 0.15, X1 - 0.15, y0 + lh - 0.7, Z1 - 0.15);
+          else if (t === 6) box('crate', X0 + 0.2, y0, Z0 + 0.2, X1 - 0.2, y0 + WKC.CRATE, Z1 - 0.2);
+          if (e === 2) { const fy = y0 + 0.001, k = 0.14; box('hazard', X0, fy, Z0, X1, fy + 0.09, Z0 + k); box('hazard', X0, fy, Z1 - k, X1, fy + 0.09, Z1); box('hazard', X0, fy, Z0 + k, X0 + k, fy + 0.09, Z1 - k); box('hazard', X1 - k, fy, Z0 + k, X1, fy + 0.09, Z1 - k); }
+          if (e === 8 || e === 9) { box(e === 8 ? 'site1' : 'site2', X0 + 0.02, y0 + 0.01, Z0 + 0.02, X1 - 0.02, y0 + 0.04, Z1 - 0.02); }
+          if (e >= 3 && e <= 5) { const key = e === 3 ? 'spA' : e === 4 ? 'spB' : 'spF'; box(key, X0 + 0.5, y0 + 0.01, Z0 + 0.5, X1 - 0.5, y0 + 0.07, Z1 - 0.5); box(key, X0 + 0.9, y0 + 0.07, Z0 + 0.9, X1 - 0.9, y0 + 1.7, Z1 - 0.9); }
+        }
+      }
+    }
+    // ramps: real steps, rising from the level floor to the next one
+    const nSt = Math.max(3, Math.round(lh / 0.2));
+    wkRuns.forEach(r => {
+      const L2 = r.len * 2; const cells = r.cells;
+      cells.forEach(c => { const cx = c % W, cz = (c / W) | 0; for (let k = 0; k < nSt; k++) {
+        const f0 = k / nSt, f1 = (k + 1) / nSt, top = r.l * lh + f1 * lh;
+        const a0 = r.sg > 0 ? (f0 * L2) : (L2 - f1 * L2), a1 = r.sg > 0 ? (f1 * L2) : (L2 - f0 * L2);
+        if (r.ax === 'x') box('step', r.lo * 2 + a0, r.l * lh, cz * 2, r.lo * 2 + a1, top, cz * 2 + 2);
+        else box('step', cx * 2, r.l * lh, r.lo * 2 + a0, cx * 2 + 2, top, r.lo * 2 + a1);
+      } });
+    });
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0xa9c4d8); sc.fog = new THREE.Fog(0xa9c4d8, 30, 120);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x556270, 0.85)); const dl = new THREE.DirectionalLight(0xffffff, 0.65); dl.position.set(30, 60, 20); sc.add(dl);
+    const stripes = tex(c => { c.fillStyle = '#5c7893'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#2a3a4b'; c.lineWidth = 7; for (let k = -64; k < 128; k += 22) { c.beginPath(); c.moveTo(k, 64); c.lineTo(k + 64, 0); c.stroke(); } });
+    const planks = tex(c => { c.fillStyle = '#9b7236'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#4a3416'; c.lineWidth = 4; for (let k = 0; k < 64; k += 16) { c.beginPath(); c.moveTo(0, k + 2); c.lineTo(64, k + 2); c.stroke(); } c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(64, 64); c.moveTo(64, 0); c.lineTo(0, 64); c.stroke(); });
+    const brick = tex(c => { c.fillStyle = '#8f9aa4'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#66717b'; c.lineWidth = 2; for (let k = 0; k < 64; k += 16) { c.beginPath(); c.moveTo(0, k); c.lineTo(64, k); c.stroke(); for (let j = (k / 16) % 2 ? 0 : 16; j < 64; j += 32) { c.beginPath(); c.moveTo(j, k); c.lineTo(j, k + 16); c.stroke(); } } });
+    const soft = tex(c => { c.fillStyle = '#d9a35c'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#8b6130'; c.lineWidth = 3; for (let k = 0; k < 64; k += 21) { c.beginPath(); c.moveTo(0, k); c.lineTo(64, k); c.stroke(); } });
+    const hz = tex(c => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#1a1a1a'; for (let k = -64; k < 128; k += 32) { c.beginPath(); c.moveTo(k, 64); c.lineTo(k + 16, 64); c.lineTo(k + 80, 0); c.lineTo(k + 64, 0); c.fill(); } });
+    const floorT = tex(c => { c.fillStyle = '#b6bfc6'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#97a1a9'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62); });
+    const MAT = {
+      hard: new THREE.MeshLambertMaterial({ map: brick }), rein: new THREE.MeshLambertMaterial({ map: stripes }), soft: new THREE.MeshLambertMaterial({ map: soft }),
+      bar: new THREE.MeshLambertMaterial({ map: planks }), crate: new THREE.MeshLambertMaterial({ color: 0x7a5a38 }), floor: new THREE.MeshLambertMaterial({ map: floorT }), slab: new THREE.MeshLambertMaterial({ color: 0x77828b }),
+      step: new THREE.MeshLambertMaterial({ color: 0x8aa294 }), hazard: new THREE.MeshLambertMaterial({ map: hz }),
+      glass: new THREE.MeshLambertMaterial({ color: 0x6fc7ff, transparent: true, opacity: 0.35, depthWrite: false }),
+      site1: new THREE.MeshLambertMaterial({ color: 0xffb300, transparent: true, opacity: 0.6, depthWrite: false }), site2: new THREE.MeshLambertMaterial({ color: 0x1fc8e0, transparent: true, opacity: 0.6, depthWrite: false }),
+      spA: new THREE.MeshLambertMaterial({ color: 0x2f86e8, transparent: true, opacity: 0.8 }), spB: new THREE.MeshLambertMaterial({ color: 0xe8503a, transparent: true, opacity: 0.8 }), spF: new THREE.MeshLambertMaterial({ color: 0x9366e8, transparent: true, opacity: 0.8 })
+    };
+    const grp = new THREE.Group();
+    Object.keys(G).forEach(k => { const g = G[k], geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.i); const me = new THREE.Mesh(geo, MAT[k]); grp.add(me); });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0x5c6a56 })); ground.rotation.x = -Math.PI / 2; ground.position.set(S.w, -th - 0.03, S.h); grp.add(ground);
+    // floating site labels
+    [8, 9].forEach(e => { const cs = []; for (let m = 0; m < nL; m++) for (let i = 0; i < N; i++) if (S.L[m].e[i] === e) cs.push([m, i % W, (i / W) | 0]); if (!cs.length) return;
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = e === 8 ? '#ffb300' : '#1fc8e0'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.fillStyle = '#10161c'; x.font = '700 84px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e === 8 ? '1' : '2', 64, 68);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false })); const mx = cs.reduce((a, q) => a + q[1], 0) / cs.length, mz = cs.reduce((a, q) => a + q[2], 0) / cs.length;
+      sp.position.set(mx * 2 + 1, cs[0][0] * lh + 2.2, mz * 2 + 1); sp.scale.set(1.2, 1.2, 1); sp.renderOrder = 10; grp.add(sp); });
+    sc.add(grp); WK.group = grp; return sc;
+  }
+  function wkDispose() {
+    if (WK.group) WK.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+    WK.group = null; if (WK.renderer) { WK.renderer.dispose(); if (WK.renderer.domElement.parentNode) WK.renderer.domElement.parentNode.removeChild(WK.renderer.domElement); WK.renderer = null; }
+  }
+  function wkLoadThree(cb) {
+    if (window.THREE) { cb(null); return; }
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = () => cb(window.THREE ? null : new Error('Three.js did not initialise')); s.onerror = () => cb(new Error('Could not load Three.js from the CDN. Check your connection or an ad blocker.')); document.head.appendChild(s);
+  }
+  function wkOpen() {
+    if (WK.on) return; $('walk').hidden = false; WK.on = true; $('wk-msg').textContent = 'Loading the 3D view...'; $('wk-msg').hidden = false;
+    WK.starts = wkStarts(); $('wk-start').innerHTML = WK.starts.map((s, i) => '<option value="' + i + '">' + s.name + '</option>').join('');
+    wkBuildRuns(); WK.p = { x: 1, y: 0, z: 1, vy: 0, yaw: 0, pitch: 0, air: false, fly: false, sx: 1, sy: 0, sz: 1 }; if (WK.starts.length) wkPlace(WK.starts[0]);
+    wkLoadThree(err => {
+      if (!WK.on) return; if (err) { $('wk-msg').textContent = err.message + ' The editor itself still works: press Exit.'; return; }
+      try {
+        const THREE = window.THREE; WK.three = THREE; WK.scene = wkBuildScene(THREE);
+        const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); WK.renderer = r; $('wk-view').appendChild(r.domElement);
+        WK.cam = new THREE.PerspectiveCamera(78, 1, 0.05, 400); WK.cam.rotation.order = 'YXZ'; wkResize(); $('wk-msg').hidden = true; WK.t0 = performance.now(); WK.raf = requestAnimationFrame(wkFrame);
+        $('wk-hint').textContent = (matchMedia('(pointer: coarse)').matches ? 'Left thumb: move. Right thumb: look.' : 'WASD move, Shift run, Space jump, F fly, mouse look (click to capture, or drag if capture is blocked), arrow keys also look, Esc exits.');
+      } catch (e) { $('wk-msg').textContent = 'The 3D view could not start: ' + e.message; }
+    });
+  }
+  function wkClose() {
+    if (!WK.on) return; WK.on = false; cancelAnimationFrame(WK.raf); if (document.pointerLockElement) document.exitPointerLock(); try { wkDispose(); } catch (e) { } $('walk').hidden = true; WK.keys = {}; WK.joy = WK.look = null; req();
+  }
+  function wkResize() { if (!WK.renderer) return; const b = $('wk-view').getBoundingClientRect(), w = Math.max(100, b.width), h = Math.max(100, b.height); WK.renderer.setSize(w, h); WK.cam.aspect = w / h; WK.cam.updateProjectionMatrix(); }
+  let wkMiniT = 0;
+  function wkFrame(now) {
+    if (!WK.on || !WK.renderer) return; WK.raf = requestAnimationFrame(wkFrame);
+    const dt = Math.min(0.05, (now - (WK.last || now)) / 1000); WK.last = now; const k = WK.keys, p = WK.p, j = WK.joy;
+    let f = (k.KeyW || k.ArrowUp && false ? 1 : 0) - (k.KeyS ? 1 : 0), r = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
+    if (j) { f += -j.dy; r += j.dx; }
+    if (k.ArrowLeft) p.yaw += 1.9 * dt; if (k.ArrowRight) p.yaw -= 1.9 * dt; if (k.ArrowUp) p.pitch = Math.min(1.45, p.pitch + 1.4 * dt); if (k.ArrowDown) p.pitch = Math.max(-1.45, p.pitch - 1.4 * dt);
+    wkStep(p, dt, { f: Math.max(-1, Math.min(1, f)), r: Math.max(-1, Math.min(1, r)), run: !!(k.ShiftLeft || k.ShiftRight), jump: !!k.Space, down: !!(k.KeyC || k.ControlLeft) });
+    WK.cam.position.set(p.x, p.y + WKC.EYE, p.z); WK.cam.rotation.set(p.pitch, p.yaw, 0); WK.renderer.render(WK.scene, WK.cam);
+    if (now - wkMiniT > 100) { wkMiniT = now; wkHud(); }
+  }
+  function wkHud() {
+    const p = WK.p, l = wkLevelAt(p.y), cx = Math.floor(p.x / 2), cz = Math.floor(p.z / 2), i = cz * S.w + cx; let site = '';
+    if (inb(cx, cz)) { const e = S.L[l].e[i]; if (e === 8) site = '  |  BOMB SITE 1'; if (e === 9) site = '  |  BOMB SITE 2'; }
+    $('wk-info').textContent = 'Level ' + l + '  |  cell ' + cx + ', ' + cz + site + (p.fly ? '  |  FLY' : '');
+    const c = $('wk-mini'), x = c.getContext('2d'), cs = Math.max(3, Math.floor(Math.min(c.width / S.w, c.height / S.h))); x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = 'rgba(8,12,16,.7)'; x.fillRect(0, 0, c.width, c.height); const L = S.L[l], col = ['#000', '#c9d1d7', '#6c7882', '#7d92a8', '#e39a2c', '#9c7235', '#6a5036'];
+    for (let z = 0; z < S.h; z++) for (let xx = 0; xx < S.w; xx++) { const q = z * S.w + xx, t = L.t[q], e = L.e[q]; if (t === 0) continue; x.fillStyle = e === 8 ? '#ffb300' : e === 9 ? '#1fc8e0' : e === 6 ? '#3d9b72' : e === 2 ? '#222' : col[t]; x.fillRect(xx * cs, z * cs, cs, cs); }
+    x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(p.x / 2 * cs, p.z / 2 * cs, Math.max(2, cs * .45), 0, 7); x.fill(); x.strokeStyle = '#ff3b30'; x.beginPath(); x.moveTo(p.x / 2 * cs, p.z / 2 * cs); x.lineTo(p.x / 2 * cs - Math.sin(p.yaw) * cs * 2.2, p.z / 2 * cs - Math.cos(p.yaw) * cs * 2.2); x.stroke();
+  }
+  (function bindWalk() {
+    $('walk-btn').addEventListener('click', wkOpen); $('wk-exit').addEventListener('click', wkClose);
+    $('wk-start').addEventListener('change', () => { const s = WK.starts[+$('wk-start').value]; if (s) wkPlace(s); });
+    $('wk-restart').addEventListener('click', () => { const s = WK.starts[+$('wk-start').value]; if (s) wkPlace(s); });
+    $('wk-fly').addEventListener('click', () => { if (!WK.p) return; WK.p.fly = !WK.p.fly; $('wk-fly').textContent = 'Fly: ' + (WK.p.fly ? 'on' : 'off'); });
+    window.addEventListener('keydown', ev => { if (!WK.on) return; if (ev.code === 'Escape') { wkClose(); ev.preventDefault(); return; } if (ev.code === 'KeyF' && !ev.repeat && WK.p) { WK.p.fly = !WK.p.fly; $('wk-fly').textContent = 'Fly: ' + (WK.p.fly ? 'on' : 'off'); } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.code)) ev.preventDefault(); WK.keys[ev.code] = true; }, true);
+    window.addEventListener('keyup', ev => { if (WK.on) WK.keys[ev.code] = false; }, true);
+    window.addEventListener('resize', () => { if (WK.on) wkResize(); });
+    const view = $('wk-view');
+    view.addEventListener('click', () => { if (WK.on && view.requestPointerLock && !document.pointerLockElement) { try { const pr = view.requestPointerLock(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { } } });
+    let drag = null;
+    view.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') return; drag = { x: ev.clientX, y: ev.clientY }; });
+    window.addEventListener('pointerup', () => { drag = null; });
+    window.addEventListener('mousemove', ev => { if (!WK.on || !WK.p) return; const locked = document.pointerLockElement === view || document.pointerLockElement === (WK.renderer && WK.renderer.domElement); let dx = 0, dy = 0; if (locked) { dx = ev.movementX; dy = ev.movementY; } else if (drag) { dx = ev.clientX - drag.x; dy = ev.clientY - drag.y; drag = { x: ev.clientX, y: ev.clientY }; } else return; WK.p.yaw -= dx * 0.0024; WK.p.pitch = Math.max(-1.45, Math.min(1.45, WK.p.pitch - dy * 0.0024)); });
+    // touch: left half is a joystick, right half looks
+    const pads = $('wk-touch'); let jid = null, lid = null, jo = null, lo = null;
+    pads.addEventListener('pointerdown', ev => { ev.preventDefault(); pads.setPointerCapture(ev.pointerId); if (ev.clientX < innerWidth * 0.45 && jid === null) { jid = ev.pointerId; jo = { x: ev.clientX, y: ev.clientY }; WK.joy = { dx: 0, dy: 0 }; } else if (lid === null) { lid = ev.pointerId; lo = { x: ev.clientX, y: ev.clientY }; } });
+    pads.addEventListener('pointermove', ev => { if (ev.pointerId === jid) { const dx = (ev.clientX - jo.x) / 50, dy = (ev.clientY - jo.y) / 50, m = Math.hypot(dx, dy) || 1, c = Math.min(1, m); WK.joy = { dx: dx / m * c, dy: dy / m * c }; } else if (ev.pointerId === lid && WK.p) { WK.p.yaw -= (ev.clientX - lo.x) * 0.006; WK.p.pitch = Math.max(-1.45, Math.min(1.45, WK.p.pitch - (ev.clientY - lo.y) * 0.006)); lo = { x: ev.clientX, y: ev.clientY }; } });
+    const up = ev => { if (ev.pointerId === jid) { jid = null; WK.joy = null; } if (ev.pointerId === lid) lid = null; };
+    pads.addEventListener('pointerup', up); pads.addEventListener('pointercancel', up);
+    $('wk-jump').addEventListener('pointerdown', ev => { ev.preventDefault(); WK.keys.Space = true; }); $('wk-jump').addEventListener('pointerup', () => { WK.keys.Space = false; });
+  })();
+
+
   /* ---------- boot ---------- */
   let start = null; try { start = localStorage.getItem('bp-mapedit-v2'); } catch (e) { }
   let loaded = false; if (start) { try { adopt(fromText(start)); loaded = true; } catch (e) { } }
-  if (!loaded) sample();
+  if (!loaded) { let ok = false; if (MAP3V3) { try { adopt(fromText(MAP3V3)); ok = true; } catch (e) { } } if (!ok) sample(); }
   readColors(); buildTools(); bindBuild(); resizeCv(); fit(); changed(false); $('txt').value = toText(); renderChecks();
-  window.__ed = { S, analyze, toText, fromText, apply, PAL, setLevel, get lv() { return lv; } };
+  window.__ed = { S, analyze, toText, fromText, apply, PAL, setLevel, steps, adopt, wkBuildRuns, wkStep, wkGround, wkBlocked, wkRuns: () => wkRuns, get lv() { return lv; } };
 })();
 </script>
+
 
 </body></html>
