@@ -1,0 +1,536 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BP Map Painter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: toolbox left, grid canvas centre, live checks and map text right. Stacks on phones. */
+:root {
+  --bg: #eceff2; --panel: #ffffff; --panel2: #e3e7eb; --line: #c6cdd4; --fg: #131a20; --muted: #56636e;
+  --accent: #b85f08; --accent-ink: #ffffff; --ok: #1b7f45; --warn: #9a6000; --bad: #bd3426;
+  --cv-void: #cfd6dc; --cv-f1: #f6f8f9; --cv-f2: #e9edf0; --cv-grid: rgba(20,30,40,.09);
+  --t-hard: #56626c; --t-rein: #7d92a8; --t-soft: #e39a2c; --t-bar: #9c7235; --t-crate: #6a5036; --t-win: #2aa6d6;
+  --sp-a: #1f78d1; --sp-b: #d2442e; --sp-f: #7a52c9; --t-stair: #3d9b72;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-body: 'Inter', system-ui, sans-serif; --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b1015; --panel: #121920; --panel2: #1a242d; --line: #2a3844; --fg: #e3e9ee; --muted: #8997a4;
+  --accent: #f0a23b; --accent-ink: #181004; --ok: #5fd68a; --warn: #f0b84b; --bad: #ff7a6a;
+  --cv-void: #080b0f; --cv-f1: #1a232c; --cv-f2: #161e26; --cv-grid: rgba(255,255,255,.07);
+  --t-hard: #c9d3dc; --t-rein: #6f8196; --t-soft: #f0a23b; --t-bar: #a4783a; --t-crate: #5b4630; --t-win: #55c7f2;
+  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b1015; --panel: #121920; --panel2: #1a242d; --line: #2a3844; --fg: #e3e9ee; --muted: #8997a4;
+  --accent: #f0a23b; --accent-ink: #181004; --ok: #5fd68a; --warn: #f0b84b; --bad: #ff7a6a;
+  --cv-void: #080b0f; --cv-f1: #1a232c; --cv-f2: #161e26; --cv-grid: rgba(255,255,255,.07);
+  --t-hard: #c9d3dc; --t-rein: #6f8196; --t-soft: #f0a23b; --t-bar: #a4783a; --t-crate: #5b4630; --t-win: #55c7f2;
+  --sp-a: #4aa3ff; --sp-b: #ff6a52; --sp-f: #a98cff; --t-stair: #5fd6a2; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--f-body); padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1 { font: 700 28px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
+.top .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.lab { font: 12px var(--f-mono); color: var(--muted); }
+input[type=text], input[type=number], select, textarea { background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; border-radius: 3px; min-width: 0; }
+input[type=number] { width: 62px; }
+#name { width: 190px; }
+.btn { background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 3px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.app { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px; min-width: 0; }
+.panel + .panel { margin-top: 12px; }
+.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 14px; }
+.tools button { padding: 7px 0; font: 600 12px var(--f-mono); }
+.tools button[aria-pressed=true], .pal button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--panel2); }
+.pal { display: grid; gap: 4px; margin-bottom: 14px; }
+.pal button { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; cursor: pointer; }
+.pal .sw { width: 22px; height: 22px; border-radius: 2px; border: 1px solid rgba(0,0,0,.25); display: grid; place-items: center; font: 700 12px var(--f-mono); color: #fff; }
+.pal kbd { font: 11px var(--f-mono); color: var(--muted); }
+.pal small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.opt label { font: 12px var(--f-mono); color: var(--muted); }
+.cwrap { position: relative; height: min(66vh, 640px); min-height: 320px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--cv-void); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.status { font: 12px var(--f-mono); color: var(--muted); padding: 8px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.zoom { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; }
+.zoom .btn { padding: 2px 9px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { font: 500 12px var(--f-mono); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); }
+.chip.ok { color: var(--ok); border-color: var(--ok); } .chip.no { color: var(--muted); }
+.issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.issues li { display: grid; grid-template-columns: 8px 1fr; gap: 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel2); }
+.issues li[data-go] { cursor: pointer; } .issues li[data-go]:hover { border-color: var(--accent); }
+.issues .bar { border-radius: 2px; } .lvl-e .bar { background: var(--bad); } .lvl-w .bar { background: var(--warn); } .lvl-i .bar { background: var(--ok); }
+.issues b { display: block; font-weight: 600; } .issues span { color: var(--muted); font-size: 12px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font: 12px var(--f-mono); margin: 0 0 12px; }
+.stats dt { color: var(--muted); } .stats dd { margin: 0; text-align: right; }
+textarea { width: 100%; height: 150px; font: 12px/1.3 var(--f-mono); resize: vertical; white-space: pre; overflow: auto; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.lvbtn { display: grid; text-align: left; line-height: 1.15; } .lvbtn small { font: 11px var(--f-mono); color: var(--muted); }
+.lvbtn[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--panel2); }
+.lvbtn.bad small::after { content: ' • issues'; color: var(--bad); }
+.sv { width: 100%; max-height: 220px; display: block; margin: 8px 0 0; }
+.sv-ground { stroke: var(--muted); stroke-width: 1.5; } .sv-slab { fill: var(--t-hard); } .sv-dim { stroke: var(--line); } .sv-person { fill: var(--accent); } .sv-t { font: 11px var(--f-mono); fill: var(--muted); }
+@media (max-width: 1100px) { .app { grid-template-columns: 200px minmax(0, 1fr); } .side { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; } .side .panel + .panel { margin-top: 0; } }
+@media (max-width: 720px) { .app { grid-template-columns: minmax(0, 1fr); } .app > section { order: -1; } .pal { grid-template-columns: 1fr 1fr; } .pal small, .pal kbd { display: none; } .pal button { grid-template-columns: 22px 1fr; } .tools { grid-template-columns: repeat(7, 1fr); } .cwrap { height: 56vh; } #name { width: 150px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="top">
+  <h1>BP Map Painter</h1>
+  <div class="grp"><label class="lab" for="name">Name</label><input type="text" id="name" maxlength="40" value="Crossfire sample"></div>
+  <div class="grp"><span class="lab">Size</span><input type="number" id="mw" min="8" max="64" aria-label="Width in cells"><span class="lab">x</span><input type="number" id="mh" min="8" max="48" aria-label="Height in cells"><button class="btn" id="resize">Resize</button><span class="lab" id="area"></span></div>
+  <div class="grp"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="sample">Sample</button><button class="btn" id="clear">Clear</button></div>
+</header>
+
+<main class="app">
+  <aside class="panel">
+    <h2>Tools</h2>
+    <div class="tools" id="tools"></div>
+    <h2>Cell types</h2>
+    <div class="pal" id="pal"></div>
+    <div class="opt"><label for="mirror">Mirror</label><select id="mirror"><option value="none">Off</option><option value="lr">Left / right</option><option value="tb">Top / bottom</option><option value="rot" selected>Rotate 180°</option><option value="quad">Four ways</option></select></div>
+    <div class="opt"><label for="brush">Brush</label><select id="brush"><option value="1">1 cell</option><option value="2">2 x 2</option><option value="3">3 x 3</option></select></div>
+    <div class="opt"><label for="showgrid">Grid lines</label><input type="checkbox" id="showgrid" checked></div>
+    <div class="opt"><label for="onion">Show walls below</label><input type="checkbox" id="onion" checked></div>
+    <p class="note">Right click paints floor. Space or middle mouse drags the view. Mirroring swaps Team A and Team B spawns when it flips left and right.</p>
+  </aside>
+
+  <section>
+    <div class="levels" id="levels"></div>
+    <div class="cwrap" id="cwrap"><canvas id="cv"></canvas><div class="zoom"><button class="btn" id="zout" aria-label="Zoom out">-</button><button class="btn" id="zfit">Fit</button><button class="btn" id="zin" aria-label="Zoom in">+</button></div></div>
+    <div class="status"><span id="st-cell">Hover a cell</span><span id="st-msg"></span></div>
+  </section>
+
+  <div class="side">
+    <div class="panel">
+      <h2>Vertical build</h2>
+      <div class="opt"><label for="lh">Level height (m)</label><input type="number" id="lh" min="2.6" max="5" step="0.1"></div>
+      <div class="opt"><label for="th">Floor thickness (m)</label><input type="number" id="th" min="0.2" max="1.2" step="0.05"></div>
+      <svg id="svg" class="sv" role="img" aria-label="Side view of the floors"></svg>
+      <p class="note" id="headroom"></p>
+      <p class="note">Floors are solid slabs, not flat planes. The slab sits under each level above the ground. Use [ and ] to change level.</p>
+    </div>
+    <div class="panel">
+      <h2>Checks</h2>
+      <div class="chips" id="chips"></div>
+      <dl class="stats" id="stats"></dl>
+      <ul class="issues" id="issues"></ul>
+    </div>
+    <div class="panel">
+      <h2>Map file</h2>
+      <textarea id="txt" spellcheck="false" aria-label="Map text"></textarea>
+      <div class="row"><button class="btn pri" id="copy">Copy map</button><button class="btn" id="load">Load from text</button></div>
+      <p class="note" id="txtmsg">Paste a map into the box and press Load, or copy this one to send it to Claude. Windows are exported as w (hard wall with glass) and each level is its own block of rows. Saves in this browser automatically.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  /* ---------- data model ---------- */
+  const TL = [  // tiles: stored in S.t
+    { id: 0, ch: '_', key: 'void', name: 'Void', desc: 'Outside the map', sw: 'var(--cv-void)' },
+    { id: 1, ch: '.', key: 'floor', name: 'Floor', desc: 'Walkable ground', sw: 'var(--cv-f1)' },
+    { id: 2, ch: '#', key: 'hard', name: 'Hard wall', desc: 'Indestructible', sw: 'var(--t-hard)' },
+    { id: 3, ch: 'R', key: 'rein', name: 'Reinforced wall', desc: 'Needs heavy explosives', sw: 'var(--t-rein)' },
+    { id: 4, ch: 's', key: 'soft', name: 'Soft wall', desc: 'Breaks to melee and C4', sw: 'var(--t-soft)' },
+    { id: 5, ch: 'b', key: 'bar', name: 'Barricade', desc: 'On floor, burns or breaks', sw: 'var(--t-bar)' },
+    { id: 6, ch: 'c', key: 'crate', name: 'Crate', desc: 'Solid cover', sw: 'var(--t-crate)' }
+  ];
+  const EN = [  // entities: stored in S.e (0 = none)
+    null,
+    { id: 1, ch: 'w', name: 'Window', desc: 'Glass in a wall, sight line', sw: 'var(--t-win)', on: 'wall' },
+    { id: 2, ch: 'h', name: 'Hatch', desc: 'Opening down to the level below', sw: 'var(--panel2)', on: 'floor', txt: 'H' },
+    { id: 3, ch: 'A', name: 'Spawn A', desc: 'Team A start', sw: 'var(--sp-a)', on: 'floor', txt: 'A' },
+    { id: 4, ch: 'B', name: 'Spawn B', desc: 'Team B start', sw: 'var(--sp-b)', on: 'floor', txt: 'B' },
+    { id: 5, ch: 'F', name: 'Free-for-all spawn', desc: 'Deathmatch start', sw: 'var(--sp-f)', on: 'floor', txt: 'F' },
+    { id: 6, ch: 't', name: 'Stairs up', desc: 'Leads to the level above', sw: 'var(--t-stair)', on: 'floor', txt: 'S' },
+    { id: 7, ch: 'T', name: 'Stair landing', desc: 'Top of a stair, set automatically', sw: 'var(--t-stair)', on: 'floor', txt: 'L' }
+  ];
+  const PAL = [
+    ...TL.slice(1).map(t => ({ kind: 't', id: t.id, name: t.name, desc: t.desc, sw: t.sw, txt: '' })),
+    { kind: 't', id: 0, name: 'Void', desc: 'Outside the map', sw: 'var(--cv-void)', txt: '' },
+    ...EN.slice(1).filter(e => e.id !== 7).map(e => ({ kind: 'e', id: e.id, name: e.name, desc: e.desc, sw: e.sw, txt: e.txt || 'W' })),
+    { kind: 'e', id: 0, name: 'Clear marker', desc: 'Remove window, hatch, stairs or spawn', sw: 'var(--panel)', txt: 'x' }
+  ];
+  const isWall = t => t === 2 || t === 3 || t === 4;
+  const entOK = (e, t, l) => e === 0 || (e === 1 ? isWall(t) : e === 2 ? (t === 1 && l >= 1) : t === 1);
+  const S = { w: 26, h: 14, L: [], lh: 3, th: 0.4 };
+  let lv = 0; const MAXL = 4;
+  Object.defineProperty(S, 't', { get: () => S.L[lv].t, set: v => { S.L[lv].t = v; } });
+  Object.defineProperty(S, 'e', { get: () => S.L[lv].e, set: v => { S.L[lv].e = v; } });
+  const idx = (x, y) => y * S.w + x, inb = (x, y) => x >= 0 && y >= 0 && x < S.w && y < S.h;
+  const mkLevel = (w, h, fill) => ({ t: new Uint8Array(w * h).fill(fill), e: new Uint8Array(w * h) });
+  function blank(w, h, fill) { S.w = w; S.h = h; S.L = [mkLevel(w, h, fill)]; lv = 0; }
+
+  /* ---------- sample map: a point-symmetric 26 x 14 arena with a gallery on level 1 ---------- */
+  function sample() {
+    blank(26, 14, 1); S.L.push(mkLevel(26, 14, 0)); S.lh = 3; S.th = 0.4;
+    const put = (l, x, y, t, e) => { for (const [X, Y, f] of [[x, y, 0], [S.w - 1 - x, S.h - 1 - y, 1]]) { const i = idx(X, Y); S.L[l].t[i] = t; S.L[l].e[i] = e === 3 && f ? 4 : e === 4 && f ? 3 : e || 0; } };
+    for (let x = 0; x < S.w; x++) put(0, x, 0, 2, 0);
+    for (let y = 0; y < S.h; y++) put(0, 0, y, 2, 0);
+    for (let y = 1; y < S.h - 1; y++) put(0, 5, y, 2, 0);
+    put(0, 5, 3, 2, 1); put(0, 5, 10, 2, 1);
+    put(0, 5, 6, 5, 0); put(0, 5, 7, 1, 0);
+    put(0, 2, 3, 1, 3); put(0, 2, 6, 1, 3); put(0, 2, 9, 1, 3);
+    put(0, 10, 6, 6, 0); put(0, 11, 6, 6, 0); put(0, 9, 8, 4, 0); put(0, 10, 8, 4, 0); put(0, 11, 8, 4, 0);
+    put(0, 12, 2, 1, 5); put(0, 9, 5, 1, 5); put(0, 8, 11, 1, 5);
+    put(0, 8, 3, 3, 0); put(0, 8, 4, 3, 0);
+    // level 1: a walled gallery over the middle, reached by stairs at the bottom and top of the hall
+    for (let y = 2; y <= 11; y++) for (let x = 7; x <= 18; x++) put(1, x, y, (x === 7 || x === 18 || y === 2 || y === 11) ? 2 : 1, 0);
+    put(1, 12, 6, 6, 0); put(1, 12, 5, 1, 2);
+    for (const x of [9, 10]) { put(0, x, 10, 1, 6); put(1, x, 10, 1, 7); }
+  }
+
+/* ---------- history ---------- */
+  const hist = { u: [], r: [] };
+  const snap = () => ({ w: S.w, h: S.h, lh: S.lh, th: S.th, lv, L: S.L.map(l => ({ t: l.t.slice(), e: l.e.slice() })) });
+  const restore = s => { S.w = s.w; S.h = s.h; S.lh = s.lh; S.th = s.th; S.L = s.L.map(l => ({ t: l.t.slice(), e: l.e.slice() })); lv = Math.min(s.lv, S.L.length - 1); };
+  function pushUndo() { hist.u.push(snap()); if (hist.u.length > 120) hist.u.shift(); hist.r.length = 0; updHist(); }
+  function undo() { if (!hist.u.length) return; hist.r.push(snap()); restore(hist.u.pop()); changed(true); }
+  function redo() { if (!hist.r.length) return; hist.u.push(snap()); restore(hist.r.pop()); changed(true); }
+  const updHist = () => { $('undo').disabled = !hist.u.length; $('redo').disabled = !hist.r.length; };
+
+  /* ---------- editing ---------- */
+  let tool = 'paint', pal = 0, blocked = false;
+  const TOOLS = [['paint', 'Brush', 'B'], ['line', 'Line', 'L'], ['rect', 'Rect', 'R'], ['box', 'Box', 'O'], ['fill', 'Fill', 'G'], ['pick', 'Pick', 'I'], ['pan', 'Pan', 'H']];
+  const mirrorT = () => ({ none: [[0, 0]], lr: [[0, 0], [1, 0]], tb: [[0, 0], [0, 1]], rot: [[0, 0], [1, 1]], quad: [[0, 0], [1, 0], [0, 1], [1, 1]] })[$('mirror').value];
+  function expand(list) {
+    const out = [], seen = new Set();
+    for (const [x, y] of list) for (const [fx, fy] of mirrorT()) {
+      const X = fx ? S.w - 1 - x : x, Y = fy ? S.h - 1 - y : y; if (!inb(X, Y)) continue;
+      const k = Y * S.w + X; if (seen.has(k)) continue; seen.add(k); out.push([X, Y, fx]);
+    }
+    return out;
+  }
+  let why = '';
+  function setEnt(l, i, e) {
+    const old = S.L[l].e[i];
+    if (old === 6 && l + 1 < S.L.length && S.L[l + 1].e[i] === 7) S.L[l + 1].e[i] = 0;
+    if (old === 7 && l > 0 && S.L[l - 1].e[i] === 6) S.L[l - 1].e[i] = 0;
+    S.L[l].e[i] = e;
+  }
+  function putCell(X, Y, item, flip) {
+    const i = idx(X, Y);
+    if (item.kind === 't') { S.t[i] = item.id; if (!entOK(S.e[i], item.id, lv)) setEnt(lv, i, 0); return; }
+    let id = item.id; if (flip && (id === 3 || id === 4)) id = id === 3 ? 4 : 3;
+    if (id === 6) {
+      if (lv + 1 >= S.L.length) { blocked = true; why = 'Add a level above before placing stairs.'; return; }
+      if (S.t[i] !== 1) { blocked = true; why = 'Stairs go on floor.'; return; }
+      const up = S.L[lv + 1]; if (isWall(up.t[i]) || up.t[i] === 5 || up.t[i] === 6) { blocked = true; why = 'The cell above is solid. Clear it first.'; return; }
+      setEnt(lv, i, 6); up.t[i] = 1; setEnt(lv + 1, i, 7); return;
+    }
+    if (entOK(id, S.t[i], lv)) setEnt(lv, i, id); else { blocked = true; why = id === 1 ? 'Windows go in walls.' : id === 2 ? 'Hatches go on floor, on level 1 or higher.' : 'That marker only fits on floor.'; }
+  }
+  function apply(list, item) { blocked = false; why = ''; for (const [X, Y, f] of expand(list)) putCell(X, Y, item, f); if (blocked) msg(why); }
+  const brushCells = (x, y) => { const n = +$('brush').value, o = Math.floor((n - 1) / 2), r = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (inb(x - o + i, y - o + j)) r.push([x - o + i, y - o + j]); return r; };
+  function lineCells(a, b) { const r = []; let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let er = dx + dy; for (;;) { r.push([x0, y0]); if (x0 === x1 && y0 === y1) break; const e2 = 2 * er; if (e2 >= dy) { er += dy; x0 += sx; } if (e2 <= dx) { er += dx; y0 += sy; } } return r; }
+  function rectCells(a, b, hollow) { const r = [], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!hollow || x === x0 || x === x1 || y === y0 || y === y1) r.push([x, y]); return r; }
+  function fillCells(x, y) {
+    const t0 = S.t[idx(x, y)], e0 = S.e[idx(x, y)], seen = new Uint8Array(S.w * S.h), st = [[x, y]], r = [];
+    while (st.length) { const [cx, cy] = st.pop(); if (!inb(cx, cy)) continue; const i = idx(cx, cy); if (seen[i] || S.t[i] !== t0 || S.e[i] !== e0) continue; seen[i] = 1; r.push([cx, cy]); st.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]); }
+    return r;
+  }
+  function shapeCells(a, b) { return tool === 'line' ? lineCells(a, b) : tool === 'rect' ? rectCells(a, b, false) : rectCells(a, b, true); }
+
+  /* ---------- view and drawing ---------- */
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const V = { ox: 0, oy: 0, z: 28 };
+  let dpr = 1, hover = null, drag = null, ghost = null, flash = null, issueCells = new Set(), spaceDown = false, colors = {}, drawQ = false;
+  const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function readColors() { ['cv-void', 'cv-f1', 'cv-f2', 'cv-grid', 't-hard', 't-rein', 't-soft', 't-bar', 't-crate', 't-win', 't-stair', 'sp-a', 'sp-b', 'sp-f', 'accent', 'bad', 'fg', 'panel'].forEach(n => colors[n] = cssv('--' + n)); }
+  function resizeCv() { const r = $('cwrap').getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr)); req(); }
+  function fit() { const r = $('cwrap').getBoundingClientRect(), z = Math.max(6, Math.min(48, Math.floor(Math.min((r.width - 24) / S.w, (r.height - 24) / S.h)))); V.z = z; V.ox = Math.round((r.width - S.w * z) / 2); V.oy = Math.round((r.height - S.h * z) / 2); req(); }
+  const req = () => { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; draw(); }); } };
+  const cellAt = (px, py) => [Math.floor((px - V.ox) / V.z), Math.floor((py - V.oy) / V.z)];
+  const tAt = (x, y) => inb(x, y) ? S.t[idx(x, y)] : 0;
+
+  function drawCell(x, y, px, py, s) {
+    const i = idx(x, y), t = S.t[i], e = S.e[i], floorBg = () => { ctx.fillStyle = ((x >> 2) + (y >> 2)) % 2 ? colors['cv-f2'] : colors['cv-f1']; ctx.fillRect(px, py, s, s); };
+    if (t === 0) { ctx.fillStyle = colors['cv-void']; ctx.fillRect(px, py, s, s); if (s >= 14) { ctx.strokeStyle = colors['cv-grid']; ctx.beginPath(); ctx.moveTo(px, py + s); ctx.lineTo(px + s, py); ctx.stroke(); } return; }
+    if (t === 1 || t === 5 || t === 6) floorBg();
+    if (t === 2) { ctx.fillStyle = colors['t-hard']; ctx.fillRect(px, py, s, s); }
+    if (t === 3) { ctx.fillStyle = colors['t-rein']; ctx.fillRect(px, py, s, s); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px + 1, py + s - 1); ctx.lineTo(px + s - 1, py + 1); ctx.stroke(); }
+    if (t === 4) { ctx.fillStyle = colors['t-soft']; ctx.fillRect(px, py, s, s); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, s - 1, s - 1); ctx.beginPath(); ctx.moveTo(px + 1, py + s / 2); ctx.lineTo(px + s - 1, py + s / 2); ctx.moveTo(px + s / 2, py + 1); ctx.lineTo(px + s / 2, py + s / 2); ctx.stroke(); }
+    if (t === 5) { ctx.fillStyle = colors['t-bar']; const m = s * .12; ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = Math.max(1, s * .07); ctx.beginPath(); ctx.moveTo(px + m, py + m); ctx.lineTo(px + s - m, py + s - m); ctx.moveTo(px + s - m, py + m); ctx.lineTo(px + m, py + s - m); ctx.stroke(); }
+    if (t === 6) { ctx.fillStyle = colors['t-crate']; const m = s * .16; ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.strokeRect(px + m + .5, py + m + .5, s - 2 * m - 1, s - 2 * m - 1); }
+    if (e === 1) { const vert = !isWall(tAt(x, y - 1)) && !isWall(tAt(x, y + 1)) ? false : isWall(tAt(x - 1, y)) || isWall(tAt(x + 1, y)) ? true : true; ctx.fillStyle = colors['t-win']; const th = Math.max(3, s * .3); if (isWall(tAt(x - 1, y)) || isWall(tAt(x + 1, y))) ctx.fillRect(px, py + (s - th) / 2, s, th); else ctx.fillRect(px + (s - th) / 2, py, th, s); void vert; }
+    if (e === 2) { ctx.strokeStyle = colors.fg; ctx.lineWidth = Math.max(1, s * .07); const m = s * .2; ctx.strokeRect(px + m, py + m, s - 2 * m, s - 2 * m); ctx.beginPath(); ctx.moveTo(px + s / 2, py + m); ctx.lineTo(px + s / 2, py + s - m); ctx.moveTo(px + m, py + s / 2); ctx.lineTo(px + s - m, py + s / 2); ctx.stroke(); }
+    if (e === 6 || e === 7) {
+      ctx.strokeStyle = colors['t-stair']; ctx.fillStyle = colors['t-stair']; ctx.lineWidth = Math.max(1, s * .06);
+      if (e === 6) { for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(px + s * .12, py + s * (.1 + k * .17)); ctx.lineTo(px + s * .88, py + s * (.1 + k * .17)); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(px + s / 2, py + s * .08); ctx.lineTo(px + s * .78, py + s * .38); ctx.lineTo(px + s * .22, py + s * .38); ctx.closePath(); ctx.fill(); }
+      else { ctx.setLineDash([3, 2]); ctx.strokeRect(px + s * .12, py + s * .12, s * .76, s * .76); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(px + s / 2, py + s * .72); ctx.lineTo(px + s * .78, py + s * .42); ctx.lineTo(px + s * .22, py + s * .42); ctx.closePath(); ctx.fill(); }
+    }
+    if (e >= 3 && e <= 5) {
+      const col = e === 3 ? colors['sp-a'] : e === 4 ? colors['sp-b'] : colors['sp-f']; ctx.fillStyle = col; ctx.beginPath();
+      if (e === 5) { ctx.moveTo(px + s / 2, py + s * .1); ctx.lineTo(px + s * .9, py + s / 2); ctx.lineTo(px + s / 2, py + s * .9); ctx.lineTo(px + s * .1, py + s / 2); ctx.closePath(); } else ctx.arc(px + s / 2, py + s / 2, s * .4, 0, 7);
+      ctx.fill(); if (s >= 16) { ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(s * .42) + 'px ' + 'IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(EN[e].txt, px + s / 2, py + s / 2 + 1); }
+    }
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const W = cv.width / dpr, H = cv.height / dpr;
+    ctx.fillStyle = colors['cv-void']; ctx.fillRect(0, 0, W, H);
+    const s = V.z, x0 = Math.max(0, Math.floor(-V.ox / s)), y0 = Math.max(0, Math.floor(-V.oy / s)), x1 = Math.min(S.w - 1, Math.ceil((W - V.ox) / s)), y1 = Math.min(S.h - 1, Math.ceil((H - V.oy) / s));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawCell(x, y, V.ox + x * s, V.oy + y * s, s);
+    if ($('onion').checked && lv > 0) { const bl = S.L[lv - 1]; ctx.globalAlpha = .28; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(x, y), bt = bl.t[i]; if (isWall(bt) && !isWall(S.t[i])) { ctx.fillStyle = bt === 4 ? colors['t-soft'] : bt === 3 ? colors['t-rein'] : colors['t-hard']; ctx.fillRect(V.ox + x * s, V.oy + y * s, s, s); } } ctx.globalAlpha = 1; }
+    if ($('showgrid').checked && s >= 10) { ctx.strokeStyle = colors['cv-grid']; ctx.lineWidth = 1; ctx.beginPath(); for (let x = x0; x <= x1 + 1; x++) { const px = Math.round(V.ox + x * s) + .5; ctx.moveTo(px, V.oy + y0 * s); ctx.lineTo(px, V.oy + (y1 + 1) * s); } for (let y = y0; y <= y1 + 1; y++) { const py = Math.round(V.oy + y * s) + .5; ctx.moveTo(V.ox + x0 * s, py); ctx.lineTo(V.ox + (x1 + 1) * s, py); } ctx.stroke(); }
+    ctx.strokeStyle = colors.accent; ctx.lineWidth = 2; ctx.strokeRect(V.ox - 1, V.oy - 1, S.w * s + 2, S.h * s + 2);
+    // problem cells
+    if (issueCells.size) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); const NN = S.w * S.h; issueCells.forEach(g => { if (((g / NN) | 0) !== lv) return; const i = g % NN, x = i % S.w, y = (i / S.w) | 0; ctx.strokeRect(V.ox + x * s + 2, V.oy + y * s + 2, s - 4, s - 4); }); ctx.setLineDash([]); }
+    if (flash && performance.now() < flash.until) { ctx.fillStyle = 'rgba(255,200,0,.55)'; const NN2 = S.w * S.h; flash.cells.forEach(g => { if (((g / NN2) | 0) !== lv) return; const i = g % NN2, x = i % S.w, y = (i / S.w) | 0; ctx.fillRect(V.ox + x * s, V.oy + y * s, s, s); }); setTimeout(req, 60); }
+    // ghost of a shape being dragged, and the brush with its mirrors
+    ctx.fillStyle = colors.accent; ctx.globalAlpha = .4;
+    const gl = ghost || (hover && !spaceDown && tool !== 'pan' && tool !== 'pick' ? (tool === 'paint' ? brushCells(hover[0], hover[1]) : [hover]) : null);
+    if (gl) for (const [X, Y] of expand(gl)) ctx.fillRect(V.ox + X * s, V.oy + Y * s, s, s);
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- pointer input ---------- */
+  const evCell = ev => { const r = cv.getBoundingClientRect(); return cellAt(ev.clientX - r.left, ev.clientY - r.top); };
+  const clampC = c => [Math.max(0, Math.min(S.w - 1, c[0])), Math.max(0, Math.min(S.h - 1, c[1]))];
+  const FLOOR = { kind: 't', id: 1 };
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', ev => {
+    cv.setPointerCapture(ev.pointerId);
+    if (ev.button === 1 || spaceDown || tool === 'pan') { drag = { mode: 'pan', sx: ev.clientX, sy: ev.clientY, ox: V.ox, oy: V.oy }; cv.style.cursor = 'grabbing'; return; }
+    const c = evCell(ev); if (!inb(c[0], c[1])) return; const item = ev.button === 2 ? FLOOR : PAL[pal];
+    if (tool === 'pick') { const i = idx(c[0], c[1]), e = S.e[i]; const k = e ? PAL.findIndex(p => p.kind === 'e' && p.id === e) : PAL.findIndex(p => p.kind === 't' && p.id === S.t[i]); if (k >= 0) setPal(k); return; }
+    pushUndo();
+    if (tool === 'fill') { apply(fillCells(c[0], c[1]), item); changed(); drag = null; return; }
+    if (tool === 'paint') { drag = { mode: 'paint', item }; apply(brushCells(c[0], c[1]), item); changed(); return; }
+    drag = { mode: 'shape', item, a: c }; ghost = shapeCells(c, c); req();
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (drag && drag.mode === 'pan') { V.ox = drag.ox + ev.clientX - drag.sx; V.oy = drag.oy + ev.clientY - drag.sy; req(); return; }
+    const c = evCell(ev); hover = inb(c[0], c[1]) ? c : null; statusCell();
+    if (drag && drag.mode === 'paint' && hover) { apply(brushCells(hover[0], hover[1]), drag.item); changed(); }
+    else if (drag && drag.mode === 'shape') { ghost = shapeCells(drag.a, clampC(c)); }
+    req();
+  });
+  const endDrag = ev => {
+    if (drag && drag.mode === 'shape') { const c = clampC(evCell(ev)); apply(shapeCells(drag.a, c), drag.item); ghost = null; changed(); }
+    drag = null; cv.style.cursor = (spaceDown || tool === 'pan') ? 'grab' : 'crosshair'; req();
+  };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', () => { drag = null; ghost = null; req(); });
+  cv.addEventListener('pointerleave', () => { hover = null; $('st-cell').textContent = 'Hover a cell'; req(); });
+  cv.addEventListener('wheel', ev => { ev.preventDefault(); zoomAt(ev.deltaY < 0 ? 1.12 : 1 / 1.12, ev.offsetX, ev.offsetY); }, { passive: false });
+  function zoomAt(f, px, py) { const nz = Math.max(6, Math.min(64, V.z * f)); const cx = (px - V.ox) / V.z, cy = (py - V.oy) / V.z; V.z = nz; V.ox = px - cx * nz; V.oy = py - cy * nz; req(); }
+  $('zin').onclick = () => { const r = cv.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
+  $('zout').onclick = () => { const r = cv.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); };
+  $('zfit').onclick = fit;
+  function statusCell() {
+    if (!hover) return; const i = idx(hover[0], hover[1]), e = S.e[i], t = TL[S.t[i]];
+    $('st-cell').textContent = 'x ' + hover[0] + '  y ' + hover[1] + '  |  ' + (e ? EN[e].name + ' on ' + t.name.toLowerCase() : t.name) + '  |  level ' + lv + '  |  ' + (hover[0] * 2) + ' m, ' + (hover[1] * 2) + ' m';
+  }
+  let msgT = 0; function msg(t) { $('st-msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('st-msg').textContent = '', 2600); }
+
+  /* ---------- toolbox ---------- */
+  function buildTools() {
+    $('tools').innerHTML = TOOLS.map(t => '<button class="btn" data-tool="' + t[0] + '" aria-pressed="' + (t[0] === tool) + '" title="' + t[1] + ' (' + t[2] + ')">' + t[1] + '</button>').join('');
+    $('tools').querySelectorAll('button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+    $('pal').innerHTML = PAL.map((p, i) => '<button class="btn" data-i="' + i + '" aria-pressed="' + (i === pal) + '"><span class="sw" style="background:' + p.sw + ';color:' + (p.kind === 'e' && (p.id === 2 || p.id === 0) ? 'var(--fg)' : '#fff') + '">' + (p.kind === 'e' ? p.txt : '') + '</span><span>' + p.name + '<small>' + p.desc + '</small></span><kbd>' + (i < 9 ? i + 1 : i === 9 ? 0 : '') + '</kbd></button>').join('');
+    $('pal').querySelectorAll('button').forEach(b => b.onclick = () => setPal(+b.dataset.i));
+  }
+  function setTool(t) { tool = t; $('tools').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); cv.style.cursor = t === 'pan' ? 'grab' : 'crosshair'; req(); }
+  function setPal(i) { pal = i; $('pal').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); if (tool === 'pick' || tool === 'pan') setTool('paint'); req(); }
+  window.addEventListener('keydown', ev => {
+    const tg = ev.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if (ev.code === 'Space') { spaceDown = true; cv.style.cursor = 'grab'; ev.preventDefault(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') { ev.preventDefault(); redo(); return; }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === ']' || ev.key === 'PageUp') { setLevel(lv + 1); return; } if (ev.key === '[' || ev.key === 'PageDown') { setLevel(lv - 1); return; }
+    const k = ev.key.toLowerCase(), tl = TOOLS.find(t => t[2].toLowerCase() === k); if (tl) { setTool(tl[0]); return; }
+    if (/^[0-9]$/.test(ev.key)) { const i = ev.key === '0' ? 9 : +ev.key - 1; if (PAL[i]) setPal(i); }
+  });
+  window.addEventListener('keyup', ev => { if (ev.code === 'Space') { spaceDown = false; cv.style.cursor = tool === 'pan' ? 'grab' : 'crosshair'; } });
+
+  /* ---------- checks ---------- */
+  const fl = (l, i) => S.L[l].t[i] === 1 || S.L[l].t[i] === 5;
+  const tIn = (l, x, y) => inb(x, y) ? S.L[l].t[idx(x, y)] : 0;
+  function reach(start, breakable) {   // start = global index; 0-1 BFS across levels (stairs and hatches cost nothing)
+    const W = S.w, H = S.h, N = W * H, nL = S.L.length, dist = new Int32Array(N * nL).fill(1e9);
+    dist[start] = 0; let cur = [start], next = [], lvl = 0;
+    const cost = (l, i) => { const L = S.L[l], t = L.t[i]; if (L.e[i] === 1) return breakable ? 1 : -1; if (t === 1) return 0; if (t === 5 || t === 4 || t === 3) return breakable ? 1 : -1; return -1; };
+    const push = (j, nd, c) => { if (nd < dist[j]) { dist[j] = nd; (c === 0 ? cur : next).push(j); } };
+    while (cur.length || next.length) {
+      if (!cur.length) { cur = next; next = []; lvl++; }
+      const g = cur.pop(); if (dist[g] < lvl) continue;
+      const l = (g / N) | 0, i = g % N, x = i % W, y = (i / W) | 0, e = S.L[l].e[i];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(X, Y)) continue; const j = Y * W + X, c = cost(l, j); if (c < 0) continue; push(l * N + j, dist[g] + c, c); }
+      if (e === 6 && l + 1 < nL && S.L[l + 1].e[i] === 7) push((l + 1) * N + i, dist[g], 0);
+      if (e === 7 && l > 0 && S.L[l - 1].e[i] === 6) push((l - 1) * N + i, dist[g], 0);
+      if (e === 2 && l > 0 && fl(l - 1, i)) push((l - 1) * N + i, dist[g], 0);
+      if (l + 1 < nL && S.L[l + 1].e[i] === 2) push((l + 1) * N + i, dist[g], 0);
+    }
+    return dist;
+  }
+  function los(l, a, b) { for (const [x, y] of lineCells([a % S.w, (a / S.w) | 0], [b % S.w, (b / S.w) | 0])) { const i = idx(x, y); if (i === a || i === b) continue; if (S.L[l].e[i] === 1) continue; if (S.L[l].t[i] !== 1) return false; } return true; }
+  function analyze() {
+    const W = S.w, H = S.h, N = W * H, nL = S.L.length, issues = [], sp = { 3: [], 4: [], 5: [] }, wins = [], hatches = []; let floorN = 0, softN = 0, barN = 0;
+    for (let l = 0; l < nL; l++) { const L = S.L[l]; for (let i = 0; i < N; i++) { const e = L.e[i], g = l * N + i; if (sp[e]) sp[e].push(g); if (e === 1) wins.push(g); if (e === 2) hatches.push(g); if (L.t[i] === 1 || L.t[i] === 5) floorN++; if (L.t[i] === 4) softN++; if (L.t[i] === 5) barN++; } }
+    const add = (lvl, title, text, cells) => issues.push({ lvl, title, text, cells: cells || [] });
+    const lvName = g => 'L' + ((g / N) | 0);
+    // vertical build
+    const clear = S.lh - S.th;
+    if (nL > 1 && clear < 2.2) add('e', 'Not enough headroom', 'Level height ' + S.lh.toFixed(1) + ' m minus ' + S.th.toFixed(2) + ' m of floor leaves ' + clear.toFixed(2) + ' m of headroom. Players need at least 2.2 m.');
+    if (nL > 1 && S.th < 0.3) add('w', 'Thin floors', 'Floors under 0.3 m behave like the old paper-thin planes. Use 0.3 m or more.');
+    // sealed (ground) and open ledges (upper levels)
+    for (let l = 0; l < nL; l++) {
+      const leaks = []; for (let i = 0; i < N; i++) { if (!fl(l, i)) continue; const x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => tIn(l, x + dx, y + dy) === 0)) leaks.push(l * N + i); }
+      if (leaks.length && l === 0) add('e', 'The ground level is not sealed', leaks.length + ' walkable cell' + (leaks.length > 1 ? 's touch' : ' touches') + ' the edge or a void. Players could walk or shoot out. Close it with walls.', leaks);
+      if (leaks.length && l > 0) add('w', 'Open ledge on level ' + l, leaks.length + ' floor cell' + (leaks.length > 1 ? 's' : '') + ' on level ' + l + ' border a void or the map edge. Players can fall off or shoot out. Add walls or railings if that is not intended.', leaks);
+      if (l > 0) { const float = []; for (let i = 0; i < N; i++) if (fl(l, i) && S.L[l - 1].t[i] === 0 && S.L[l].e[i] !== 7) float.push(l * N + i); if (float.length) add('w', 'Floating floor on level ' + l, float.length + ' floor cell' + (float.length > 1 ? 's have' : ' has') + ' nothing underneath. It is fine for a balcony, but check it is meant to be.', float); }
+    }
+    // windows, per level
+    const badWin = wins.filter(g => { const l = (g / N) | 0, i = g % N, x = i % W, y = (i / W) | 0, f = (X, Y) => inb(X, Y) && fl(l, idx(X, Y)); return !((f(x - 1, y) && f(x + 1, y) && !f(x, y - 1) && !f(x, y + 1)) || (f(x, y - 1) && f(x, y + 1) && !f(x - 1, y) && !f(x + 1, y))); });
+    if (badWin.length) add('e', 'Windows need floor on both sides', badWin.length + ' window' + (badWin.length > 1 ? 's do' : ' does') + ' not sit in a straight wall with walkable ground on opposite sides.', badWin);
+    // stairs: pairing and steepness
+    const stairs = []; for (let l = 0; l < nL; l++) for (let i = 0; i < N; i++) if (S.L[l].e[i] === 6) stairs.push(l * N + i);
+    const orphan = stairs.filter(g => { const l = (g / N) | 0, i = g % N; return l + 1 >= nL || S.L[l + 1].e[i] !== 7 || !fl(l, i); });
+    if (orphan.length) add('e', 'Stairs without a landing', orphan.length + ' stair cell' + (orphan.length > 1 ? 's have' : ' has') + ' no landing on the level above. Repaint them.', orphan);
+    const needRun = Math.ceil(S.lh / 0.75 / 2), seenS = new Set();
+    for (const g of stairs) { if (seenS.has(g)) continue; const cl = [], st = [g]; seenS.add(g); while (st.length) { const c = st.pop(); cl.push(c); const l = (c / N) | 0, i = c % N, x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(X, Y)) continue; const j = l * N + idx(X, Y); if (S.L[l].e[idx(X, Y)] === 6 && !seenS.has(j)) { seenS.add(j); st.push(j); } } }
+      if (cl.length < needRun) add('w', 'Stairs too steep', 'A flight of ' + cl.length + ' cell' + (cl.length > 1 ? 's' : '') + ' climbs ' + S.lh.toFixed(1) + ' m. It needs at least ' + needRun + ' cells in a row to stay under a 0.75 slope.', cl); }
+    const badH = hatches.filter(g => { const l = (g / N) | 0, i = g % N; return l === 0 || !fl(l - 1, i); });
+    if (badH.length) add('w', 'Hatches that lead nowhere', badH.length + ' hatch' + (badH.length > 1 ? 'es have' : ' has') + ' no walkable floor on the level below (or sit on the ground level).', badH);
+    // spawns
+    const A = sp[3], B = sp[4], F = sp[5];
+    if (!A.length || !B.length) add('w', 'Team spawns missing', 'Team A has ' + A.length + ' and Team B has ' + B.length + '. Duel needs 1 each, 3v3 needs 3 each.'); else if (A.length < 3 || B.length < 3) add('w', 'Not enough spawns for 3v3', 'Team A has ' + A.length + ' and Team B has ' + B.length + '. 3v3 needs 3 each.', [...A, ...B]);
+    if (F.length < 6) add('w', 'Deathmatch needs 6 free-for-all spawns', 'This map has ' + F.length + '. Online deathmatch holds up to 6 players.', F);
+    // reachability across every level
+    const origin = A[0] !== undefined ? A[0] : B[0] !== undefined ? B[0] : F[0];
+    if (origin !== undefined) {
+      const open = reach(origin, false), brk = reach(origin, true), all = [...A, ...B, ...F];
+      const cut = all.filter(g => brk[g] >= 1e9), onlyBreak = all.filter(g => brk[g] < 1e9 && open[g] >= 1e9);
+      if (cut.length) add('e', 'Spawns that cannot reach each other', cut.length + ' spawn' + (cut.length > 1 ? 's are' : ' is') + ' cut off from the first spawn, even through stairs, hatches and with every breakable wall destroyed.', cut);
+      if (onlyBreak.length) add('w', 'Some spawns only connect through breakable walls', onlyBreak.length + ' spawn' + (onlyBreak.length > 1 ? 's need' : ' needs') + ' a soft wall, barricade, window or reinforced wall broken first.', onlyBreak);
+      const pockets = []; for (let l = 0; l < nL; l++) for (let i = 0; i < N; i++) if (fl(l, i) && brk[l * N + i] >= 1e9) pockets.push(l * N + i);
+      if (pockets.length) add('w', 'Unreachable floor', pockets.length + ' floor cell' + (pockets.length > 1 ? 's are' : ' is') + ' sealed off from the spawns (by hard walls, crates or a missing stair).', pockets);
+    }
+    // spawn sight lines and distance, same level only
+    const seen = [], close = [];
+    for (const a of A) for (const b of B) { const la = (a / N) | 0, lb = (b / N) | 0; if (la !== lb) continue; if (los(la, a % N, b % N)) seen.push(a, b); const ax = a % W, ay = ((a % N) / W) | 0, bx = b % W, by = ((b % N) / W) | 0; if (Math.hypot(ax - bx, ay - by) < 10) close.push(a, b); }
+    if (seen.length) add('e', 'Spawns can see each other', 'Some Team A and Team B spawns on the same level have a clear line of sight. A player could be shot on spawn.', [...new Set(seen)]);
+    if (close.length) add('w', 'Opposing spawns are close', 'Some spawns of different teams are under 10 cells (20 m) apart.', [...new Set(close)]);
+    // symmetry per level
+    let same = 0, tot = 0; for (let l = 0; l < nL; l++) { const L = S.L[l]; for (let i = 0; i < N; i++) { const j = N - 1 - i; tot++; const e = L.e[i], ej = L.e[j], em = e === 3 ? 4 : e === 4 ? 3 : e; if (L.t[i] === L.t[j] && em === ej) same++; } }
+    if (!issues.some(x => x.lvl !== 'i')) add('i', 'No problems found', 'The map is sealed, connected, climbable and fair on spawn sight lines.');
+    const hardErr = issues.some(x => x.lvl === 'e');
+    const ready = { 'Duel': !hardErr && A.length >= 1 && B.length >= 1, 'Deathmatch': !hardErr && F.length >= 6, '3v3': !hardErr && A.length >= 3 && B.length >= 3 };
+    void lvName;
+    return { issues, ready, stats: [['Size', W + ' x ' + H + ' cells, ' + nL + ' level' + (nL > 1 ? 's' : '')], ['Area', (W * 2) + ' x ' + (H * 2) + ' m'], ['Height', (nL * S.lh).toFixed(1) + ' m (' + S.lh.toFixed(1) + ' m per level)'], ['Walkable', floorN + ' cells (' + floorN * 4 + ' m²)'], ['Soft walls / barricades', softN + ' / ' + barN], ['Windows / hatches / stairs', wins.length + ' / ' + hatches.length + ' / ' + stairs.length], ['Spawns A / B / F', A.length + ' / ' + B.length + ' / ' + F.length], ['Rotational symmetry', Math.round(same / tot * 100) + '%']] };
+  }
+  function renderChecks() {
+    const r = analyze(), N = S.w * S.h; issueCells = new Set(); const bad = new Set(); r.issues.forEach(x => { if (x.lvl !== 'i') x.cells.forEach(c => { issueCells.add(c); bad.add((c / N) | 0); }); }); badLevels = bad;
+    $('chips').innerHTML = Object.entries(r.ready).map(([k, v]) => '<span class="chip ' + (v ? 'ok' : 'no') + '">' + (v ? 'Ready: ' : 'Not ready: ') + k + '</span>').join('');
+    $('stats').innerHTML = r.stats.map(s => '<dt>' + s[0] + '</dt><dd>' + s[1] + '</dd>').join('');
+    $('issues').innerHTML = r.issues.map((x, n) => '<li class="lvl-' + x.lvl + '"' + (x.cells.length ? ' data-go="' + n + '" tabindex="0"' : '') + '><i class="bar"></i><div><b>' + x.title + '</b><span>' + x.text + (x.cells.length ? ' Click to show' + (new Set(x.cells.map(c => (c / N) | 0)).size === 1 ? ' on level ' + ((x.cells[0] / N) | 0) + '.' : '.') : '') + '</span></div></li>').join('');
+    $('issues').querySelectorAll('[data-go]').forEach(li => { const go = () => focusCells(r.issues[+li.dataset.go].cells); li.onclick = go; li.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+    renderLevels(); renderBuild(); req();
+  }
+  function focusCells(cells) {
+    const N = S.w * S.h; const l0 = (cells[0] / N) | 0; if (l0 !== lv) setLevel(l0); const mine = cells.filter(g => ((g / N) | 0) === lv);
+    flash = { cells, until: performance.now() + 1800 }; const r = cv.getBoundingClientRect(); let sx = 0, sy = 0; mine.forEach(g => { const i = g % N; sx += i % S.w; sy += (i / S.w) | 0; });
+    const cx = sx / mine.length + .5, cy = sy / mine.length + .5; V.ox = r.width / 2 - cx * V.z; V.oy = r.height / 2 - cy * V.z; req();
+  }
+
+  /* ---------- levels and vertical build ---------- */
+  function setLevel(l) { lv = Math.max(0, Math.min(S.L.length - 1, l)); renderLevels(); req(); }
+  function renderLevels() {
+    const n = S.L.length; let h = '';
+    for (let l = n - 1; l >= 0; l--) h += '<button class="btn lvbtn' + (badLevels.has(l) ? ' bad' : '') + '" data-l="' + l + '" aria-pressed="' + (l === lv) + '">' + (l === 0 ? 'Ground' : 'Level ' + l) + '<small>+' + (l * S.lh).toFixed(1) + ' m</small></button>';
+    h += '<button class="btn" id="lv-add"' + (n >= MAXL ? ' disabled' : '') + '>+ Level</button><button class="btn" id="lv-del"' + (n <= 1 ? ' disabled' : '') + '>' + (delArm ? 'Confirm remove' : '- Top level') + '</button>';
+    if (lv > 0) h += '<button class="btn" id="lv-copy">Copy walls from below</button>';
+    $('levels').innerHTML = h;
+    $('levels').querySelectorAll('.lvbtn').forEach(b => b.onclick = () => setLevel(+b.dataset.l));
+    $('lv-add').onclick = () => { pushUndo(); S.L.push(mkLevel(S.w, S.h, 0)); lv = S.L.length - 1; changed(false); };
+    $('lv-del').onclick = () => { if (!delArm) { delArm = true; renderLevels(); setTimeout(() => { delArm = false; renderLevels(); }, 3000); return; } delArm = false; pushUndo(); const top = S.L.length - 1; for (let i = 0; i < S.w * S.h; i++) if (S.L[top - 1].e[i] === 6) S.L[top - 1].e[i] = 0; S.L.pop(); lv = Math.min(lv, S.L.length - 1); changed(false); };
+    const cp = $('lv-copy'); if (cp) cp.onclick = () => { pushUndo(); const b = S.L[lv - 1]; for (let i = 0; i < S.w * S.h; i++) { const t = b.t[i]; if (S.e[i] === 7) continue; S.t[i] = isWall(t) ? t : (t === 1 || t === 5) ? 1 : 0; S.e[i] = b.e[i] === 1 ? 1 : 0; } changed(false); msg('Copied the walls and floor plan from the level below.'); };
+  }
+  let delArm = false, badLevels = new Set();
+  function renderBuild() {
+    const n = S.L.length, tot = n * S.lh, sc = Math.min(18, 150 / tot), W = 220, H = tot * sc + 24, gy = H - 12; let g = '';
+    g += '<line x1="6" x2="' + (W - 6) + '" y1="' + gy + '" y2="' + gy + '" class="sv-ground"/>';
+    for (let l = 0; l < n; l++) { const top = gy - l * S.lh * sc; if (l > 0) g += '<rect x="30" width="' + (W - 60) + '" y="' + (top - S.th * sc) + '" height="' + Math.max(1.5, S.th * sc) + '" class="sv-slab"/>'; g += '<text x="' + (W - 26) + '" y="' + (top - (l ? S.th * sc + 3 : 3)) + '" class="sv-t" text-anchor="start">L' + l + '</text>'; }
+    g += '<rect x="44" width="8" y="' + (gy - 1.75 * sc) + '" height="' + 1.75 * sc + '" rx="3" class="sv-person"/>';
+    g += '<line x1="30" x2="30" y1="' + gy + '" y2="' + (gy - tot * sc) + '" class="sv-dim"/>';
+    $('svg').setAttribute('viewBox', '0 0 ' + W + ' ' + H); $('svg').innerHTML = g;
+    $('lh').value = S.lh; $('th').value = S.th;
+    $('headroom').textContent = 'Headroom ' + (S.lh - S.th).toFixed(2) + ' m  |  total ' + tot.toFixed(1) + ' m  |  player 1.75 m';
+  }
+  function bindBuild() {
+    const upd = () => { const lh = Math.max(2.6, Math.min(5, +$('lh').value || S.lh)), th = Math.max(0.2, Math.min(1.2, +$('th').value || S.th)); if (lh === S.lh && th === S.th) return; pushUndo(); S.lh = lh; S.th = th; changed(false); };
+    $('lh').addEventListener('change', upd); $('th').addEventListener('change', upd);
+  }
+
+/* ---------- map text ---------- */
+  function toText() {
+    const head = ['BPMAP 2', 'name: ' + ($('name').value || 'Untitled'), 'size: ' + S.w + 'x' + S.h, 'cell: 2m', 'levels: ' + S.L.length, 'level_height: ' + S.lh, 'floor_thickness: ' + S.th, 'legend: _ void, . floor, # hard, R reinforced, s soft, b barricade, c crate, w window, h hatch (down), t stairs up, T stair landing, A B team spawns, F free-for-all spawn'];
+    const out = [...head];
+    S.L.forEach((L, l) => { out.push('--- level ' + l); for (let y = 0; y < S.h; y++) { let r = ''; for (let x = 0; x < S.w; x++) { const i = y * S.w + x, e = L.e[i]; r += e ? EN[e].ch : TL[L.t[i]].ch; } out.push(r); } });
+    return out.join('\n');
+  }
+  function fromText(txt) {
+    const lines = txt.replace(/\r/g, '').split('\n'); let name = null, lh = null, th = null; const secs = []; let cur = null;
+    for (const l of lines) {
+      if (/^---/.test(l.trim())) { cur = []; secs.push(cur); continue; }
+      if (!cur) { let m; if ((m = /^name:\s*(.*)$/.exec(l))) name = m[1]; else if ((m = /^level_height:\s*([\d.]+)/.exec(l))) lh = +m[1]; else if ((m = /^floor_thickness:\s*([\d.]+)/.exec(l))) th = +m[1]; continue; }
+      if (l.length) cur.push(l);
+    }
+    if (!secs.length) secs.push(lines.filter(l => l.length)); const lv2 = secs.filter(r => r.length); if (!lv2.length) throw new Error('No map rows found.'); if (lv2.length > MAXL) throw new Error('At most ' + MAXL + ' levels are supported.');
+    const w = Math.max(...lv2.flat().map(l => l.length)), h = Math.max(...lv2.map(r => r.length)); if (w < 8 || h < 8 || w > 64 || h > 48) throw new Error('Maps must be between 8x8 and 64x48 cells (this one is ' + w + 'x' + h + ').');
+    let unknown = 0; const L = lv2.map(rows => { const t = new Uint8Array(w * h), e = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const l = rows[y] || '', ch = x < l.length ? l[x] : '_', i = y * w + x; const tl = TL.find(q => q.ch === ch); if (tl) { t[i] = tl.id; continue; } const en = EN.find(q => q && q.ch === ch); if (en) { e[i] = en.id; t[i] = en.id === 1 ? 2 : 1; continue; } t[i] = 1; unknown++; }
+      return { t, e }; });
+    for (let l = 0; l + 1 < L.length; l++) for (let i = 0; i < w * h; i++) if (L[l].e[i] === 6) { L[l + 1].e[i] = 7; L[l + 1].t[i] = 1; }
+    return { w, h, L, name, lh, th, unknown };
+  }
+  function adopt(m) { S.w = m.w; S.h = m.h; S.L = m.L; if (m.lh) S.lh = m.lh; if (m.th) S.th = m.th; lv = 0; if (m.name !== null) $('name').value = m.name; }
+  $('load').onclick = () => {
+    try { const m = fromText($('txt').value); pushUndo(); adopt(m); changed(true); $('txtmsg').textContent = 'Loaded ' + m.w + ' x ' + m.h + ', ' + m.L.length + ' level' + (m.L.length > 1 ? 's' : '') + (m.unknown ? '. ' + m.unknown + ' unknown character' + (m.unknown > 1 ? 's were' : ' was') + ' turned into floor.' : '.'); }
+    catch (err) { $('txtmsg').textContent = err.message; }
+  };
+  $('copy').onclick = async () => { const t = $('txt'); try { await navigator.clipboard.writeText(t.value); $('txtmsg').textContent = 'Copied. Paste it into the chat to send me the map.'; } catch (e) { t.focus(); t.select(); $('txtmsg').textContent = 'Select all and copy with your keyboard.'; } };
+
+  /* ---------- sizing, reset, persistence ---------- */
+  $('resize').onclick = () => {
+    const w = Math.max(8, Math.min(64, +$('mw').value || S.w)), h = Math.max(8, Math.min(48, +$('mh').value || S.h)); if (w === S.w && h === S.h) return; pushUndo();
+    S.L = S.L.map(L => { const t = new Uint8Array(w * h), e = new Uint8Array(w * h); for (let y = 0; y < Math.min(h, S.h); y++) for (let x = 0; x < Math.min(w, S.w); x++) { t[y * w + x] = L.t[y * S.w + x]; e[y * w + x] = L.e[y * S.w + x]; } return { t, e }; });
+    S.w = w; S.h = h; changed(true);
+  };
+  $('clear').onclick = () => { pushUndo(); for (let i = 0; i < S.w * S.h; i++) { if (S.e[i] === 6 || S.e[i] === 7) setEnt(lv, i, 0); const x = i % S.w, y = (i / S.w) | 0; S.t[i] = lv === 0 ? ((x === 0 || y === 0 || x === S.w - 1 || y === S.h - 1) ? 2 : 1) : 0; S.e[i] = 0; } changed(true); };
+  $('sample').onclick = () => { pushUndo(); sample(); $('name').value = 'Crossfire sample'; changed(true); };
+  $('undo').onclick = undo; $('redo').onclick = redo;
+  ['mirror', 'brush', 'showgrid', 'onion'].forEach(id => $(id).addEventListener('change', req));
+  let saveT = 0, chkT = 0;
+  function changed(refit) {
+    $('mw').value = S.w; $('mh').value = S.h; $('area').textContent = (S.w * 2) + ' x ' + (S.h * 2) + ' m'; lv = Math.min(lv, S.L.length - 1); updHist(); if (refit) fit();
+    clearTimeout(chkT); chkT = setTimeout(() => { renderChecks(); if (document.activeElement !== $('txt')) $('txt').value = toText(); }, 90);
+    clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('bp-mapedit-v2', toText()); } catch (e) { /* storage unavailable */ } }, 400); req();
+  }
+  $('name').addEventListener('input', () => { $('txt').value = toText(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('bp-mapedit-v2', toText()); } catch (e) { } }, 400); });
+  new ResizeObserver(() => { resizeCv(); }).observe($('cwrap'));
+  new MutationObserver(() => { readColors(); req(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); req(); });
+
+  /* ---------- boot ---------- */
+  let start = null; try { start = localStorage.getItem('bp-mapedit-v2'); } catch (e) { }
+  let loaded = false; if (start) { try { adopt(fromText(start)); loaded = true; } catch (e) { } }
+  if (!loaded) sample();
+  readColors(); buildTools(); bindBuild(); resizeCv(); fit(); changed(false); $('txt').value = toText(); renderChecks();
+  window.__ed = { S, analyze, toText, fromText, apply, PAL, setLevel, get lv() { return lv; } };
+})();
+</script>
+
+</body></html>
